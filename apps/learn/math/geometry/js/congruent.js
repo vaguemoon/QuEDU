@@ -45,7 +45,8 @@ function _makeCongQ(kind) {
   var rel = raw.map(function(p) { return { x: (p.x - g.x) * CONG_R / far, y: (p.y - g.y) * CONG_R / far }; });
   /* 乙 = 甲（以重心為準）翻轉 → 旋轉 → 移到右邊；提示動畫照同一個式子內插 */
   var flip = Math.random() < 0.3;
-  var rot = _ri(0, 11) * 30 + _ri(-10, 10);
+  /* 換算成 -180～180 度，提示動畫才會往近的那邊轉，不會繞一大圈 */
+  var rot = ((_ri(0, 11) * 30 + _ri(-10, 10)) % 360 + 540) % 360 - 180;
   var q = { module: 'congruent', kind: kind, angs: angs, lens: lens, rel: rel, flip: flip, rot: rot, names: _congNames() };
   q.A = _congPlace(q, 0);
   q.B = _congPlace(q, 1);
@@ -55,10 +56,21 @@ function _makeCongQ(kind) {
   return q;
 }
 
-/* t=0 甲的位置、t=1 乙的位置 */
+/* 提示動畫分三步，一次只做一件事：先移過去、再翻面（有翻的話）、最後轉；回傳每段的毫秒數（含停頓） */
+function _congSteps(q) {
+  return [1400, 300, q.flip ? 1100 : 0, q.flip ? 300 : 0, Math.max(700, Math.abs(q.rot) / 90 * 1200)];
+}
+
+function _congEase(s) { s = Math.max(0, Math.min(1, s)); return 0.5 - Math.cos(s * Math.PI) / 2; }
+
+/* t=0 甲的位置、t=1 乙的位置；中間照 _congSteps 的順序走 */
 function _congPlace(q, t) {
-  var th = q.rot * t * Math.PI / 180, fy = q.flip ? 1 - 2 * t : 1;
-  var c = { x: CONG_CA.x + (CONG_CB.x - CONG_CA.x) * t, y: CONG_CA.y };
+  var d = _congSteps(q), at = t * d.reduce(function(x, y) { return x + y; }, 0);
+  var mv = _congEase(at / d[0]);
+  var fl = d[2] ? _congEase((at - d[0] - d[1]) / d[2]) : 0;
+  var rt = _congEase((at - d[0] - d[1] - d[2] - d[3]) / d[4]);
+  var th = q.rot * rt * Math.PI / 180, fy = q.flip ? 1 - 2 * fl : 1;
+  var c = { x: CONG_CA.x + (CONG_CB.x - CONG_CA.x) * mv, y: CONG_CA.y };
   return q.rel.map(function(p) {
     var x = p.x, y = p.y * fy;
     return { x: c.x + x * Math.cos(th) - y * Math.sin(th), y: c.y + x * Math.sin(th) + y * Math.cos(th) };
@@ -134,11 +146,12 @@ function congHint() {
   _angMsg(gameQ.flip ? '甲要<b>翻過來</b>再轉一轉，才疊得上乙。看看甲的每個點落在哪裡。'
     : '把甲轉一轉、移過去，疊到乙上面。看看甲的每個點落在哪裡。', 'ang-msg--hint');
   var q = gameQ, t0 = performance.now();
+  var total = _congSteps(q).reduce(function(x, y) { return x + y; }, 0);
   cancelAnimationFrame(_congAnim);
   (function step(now) {
     if (gameQ !== q) return;
-    var s = Math.min(1, (now - t0) / 1600);
-    congDraw(angAnswered, 0.5 - Math.cos(s * Math.PI) / 2);
+    var s = Math.min(1, (now - t0) / total);
+    congDraw(angAnswered, s);
     if (s < 1) _congAnim = requestAnimationFrame(step);
   })(t0);
 }
