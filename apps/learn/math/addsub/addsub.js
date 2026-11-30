@@ -511,7 +511,7 @@ function shopGive(d) {
   if (inp.coins.length >= 30) { showToast('拿太多了，先拿回來一些'); return; }
   inp.coins.push(d); inp.coins.sort(function(a, b) { return b - a; }); inp.hist.push(d);
   if (shop3d) Shop3D.give(d);
-  q.mark = null; renderInput();
+  q.mark = null; renderInput(); shopGuide(q);
 }
 function shopRemove(d) {
   if (!round) return;
@@ -522,7 +522,7 @@ function shopRemove(d) {
   inp.coins.splice(k, 1);
   inp.hist.splice(inp.hist.lastIndexOf(d), 1);
   if (shop3d) Shop3D.take(d);
-  q.mark = null; renderInput();
+  q.mark = null; renderInput(); shopGuide(q);
 }
 function shopTake(i) { shopRemove(inp.coins[i]); }
 
@@ -560,6 +560,23 @@ function submit() {
   round.totalAnswered++;
 }
 
+/* 答錯以後的箭頭提示：一步一步帶學生多退少補。
+ *   給太多：指盤子裡不超過多出來金額的最大那種錢（沒有的話，指比多出來金額大的最小那種，先拿回來再補）；
+ *   給太少：指錢櫃裡不超過還差金額的最大那種錢；剛好：指「找好了」。 */
+function shopGuide(q) {
+  if (!shop3d) return;
+  if (!q.miss || q.done) { Shop3D.pointAt(null); return; }
+  var sum = inp.coins.reduce(function(a, b) { return a + b; }, 0), diff = sum - q.change;
+  if (!diff) { Shop3D.pointAt({ kind: 'ok' }); return; }
+  if (diff > 0) {
+    var le = inp.coins.filter(function(d) { return d <= diff; }), gt = inp.coins.filter(function(d) { return d > diff; });
+    Shop3D.pointAt({ kind: 'tray', d: le.length ? Math.max.apply(null, le) : Math.min.apply(null, gt) });
+    return;
+  }
+  var can = shopDenoms(cfg.level).filter(function(d) { return d <= -diff; });
+  Shop3D.pointAt({ kind: 'slot', d: Math.max.apply(null, can) });
+}
+
 /* 小超市：按「找好了」。拿的錢加起來等於找零就對（怎麼湊都可以）。
  * 找錯了客人生氣、說出該找多少，學生要多退少補到對為止；這一位算錯（測驗下一輪再考）。 */
 function submitCoins(q) {
@@ -573,7 +590,7 @@ function submitCoins(q) {
   try { sfxWrong(); } catch (e) {}
   if (!q.miss) { q.miss = true; if (round.mode === 'exam') round.failed.push(q); }
   var msg = '找錯了！應該找我 ' + q.change + ' 元，你' + (sum > q.change ? '多給了 ' + (sum - q.change) : '少給了 ' + (q.change - sum)) + ' 元。';
-  if (shop3d) { Shop3D.say(msg, 'angry'); shopSpeak(msg); return; }
+  if (shop3d) { Shop3D.say(msg, 'angry'); shopSpeak(msg); shopGuide(q); return; }
   q.mark = 'wrong';
   renderInput();
   showFeedback('bad', '😠 客人生氣了', msg + '<br>' + explainHtml(q, true));
@@ -588,7 +605,7 @@ function shopDone(q) {
   var line = q.miss ? '這樣才對。' : '謝謝！';
   if (shop3d) {
     /* 零錢交給客人、客人揮手離開，再換下一位 */
-    Shop3D.enableTap({}); Shop3D.okEnabled(false); shopScreen(q);
+    Shop3D.enableTap({}); Shop3D.okEnabled(false); Shop3D.pointAt(null); shopScreen(q);
     Shop3D.say(line, q.miss ? 'normal' : 'happy'); shopSpeak(line);
     Shop3D.leave().then(function() { if (round && curQ() === q) nextQuestion(); });
     return;

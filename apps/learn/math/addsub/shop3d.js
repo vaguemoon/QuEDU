@@ -42,7 +42,7 @@ var Shop3D = (function() {
     { shirt: 0x7f8c8d, hair: 0xcfcfcf, style: 'short', h: 1.0, glasses: true }
   ];
 
-  var T = null, R, scene, cam, stage, ray, texLoader, okBtn, okCap, bubble = null;
+  var T = null, R, scene, cam, stage, ray, texLoader, okBtn, okCap, bubble = null, arrow = null, arrowTarget = null, arrowLabels = {};
   var tweens = [], gen = 0, raf = 0, lastNow = 0, beltRun = 0;
   var beltTex, laser, screenCtx, screenTex, drawerG, slotG, slotPos = {}, denoms = [1, 5, 10];
   var cust = null, items = [], paid = [], change = [], moneyTex = {}, matCache = {};
@@ -502,6 +502,7 @@ var Shop3D = (function() {
     if (!w || !h) return;
     if (w !== R._w || h !== R._h) { R._w = w; R._h = h; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     if (bubble) keepBubbleInView();
+    if (arrow) placeArrow(now);
     R.render(scene, cam);
   }
 
@@ -584,6 +585,7 @@ var Shop3D = (function() {
     gen++; tweens = []; beltRun = 0;
     if (cust) { scene.remove(cust); cust = null; }
     bubble = null;
+    api.pointAt(null);
     items.concat(paid, change).forEach(function(o) { scene.remove(o); });
     items = []; paid = []; change = [];
     drawerG.position.z = 0.26;
@@ -705,6 +707,47 @@ var Shop3D = (function() {
     change.forEach(function(m, i) { m.position.set(tg[i].x, tg[i].y, tg[i].z); m.rotation.y = tg[i].ry; });
   };
   api.changeList = function() { return change.map(function(m) { return m.userData.d; }); };
+
+  /* ── 提示箭頭：答錯後指著下一步要點的地方（盤子裡要拿回的錢／錢櫃裡要再拿的錢／找好了按鈕） ── */
+  function buildArrow() {
+    arrow = new T.Group();
+    var m = new T.MeshBasicMaterial({ color: 0xff7a00, depthTest: false, toneMapped: false });
+    var shaft = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.08, 12), m); shaft.position.y = 0.1;
+    var head = new T.Mesh(new T.ConeGeometry(0.04, 0.07, 16), m); head.rotation.x = Math.PI; head.position.y = 0.035;
+    var lbl = new T.Sprite(new T.SpriteMaterial({ depthTest: false })); lbl.position.y = 0.2; lbl.scale.set(0.22, 0.09, 1);
+    [shaft, head, lbl].forEach(function(o) { o.renderOrder = 30; arrow.add(o); });
+    arrow.userData.lbl = lbl;
+    arrow.visible = false;
+    scene.add(arrow);
+  }
+  function arrowLabel(text) {
+    if (!arrowLabels[text]) arrowLabels[text] = canvasTex(256, 104, function(ctx) {
+      ctx.fillStyle = '#ff7a00'; rrect(ctx, 4, 4, 248, 96, 40); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 56px ' + TEXT_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 56);
+    });
+    return arrowLabels[text];
+  }
+  /* t：{kind:'tray', d} | {kind:'slot', d} | {kind:'ok'} | null */
+  api.pointAt = function(t) {
+    arrowTarget = t;
+    if (!arrow) { if (!t) return; buildArrow(); }
+    if (!t) { arrow.visible = false; return; }
+    var lm = arrow.userData.lbl.material;
+    lm.map = arrowLabel(t.kind === 'tray' ? '拿回' : t.kind === 'slot' ? '再拿' : '按這裡'); lm.needsUpdate = true;
+  };
+  function placeArrow(now) {
+    var t = arrowTarget, p = null;
+    if (t && t.kind === 'tray') {
+      for (var i = change.length - 1; i >= 0; i--) if (change[i].userData.d === t.d && !change[i].userData.flying) { p = change[i].position.clone(); break; }
+    } else if (t && t.kind === 'slot') p = slotPos[t.d] && slotPos[t.d].clone().setY(TOP + 0.03);
+    else if (t && t.kind === 'ok') p = okBtn.position.clone().setY(TOP + 0.08);
+    arrow.visible = !!p;
+    if (!p) return;
+    var k = p.z < 0 ? 1.7 : 1.2;   // 後面的盤子離鏡頭遠，箭頭放大才看得清楚
+    arrow.scale.setScalar(k);
+    arrow.position.set(p.x, p.y + 0.03 + Math.abs(Math.sin(now / 260)) * 0.05 * k, p.z);
+  }
 
   api.okEnabled = function(on) {
     okCap.material[1].color.setHex(on ? 0xffffff : 0x8c959e);
