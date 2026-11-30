@@ -16,6 +16,12 @@
   --as-hint:   #fff8e6;
   --as-hint-bd:#f0c040;
   --num-font: 'Courier New', Courier, monospace;
+  --as-shelf:    #fff6e8;   /* 小超市櫃台 */
+  --as-shelf-bd: #f0d2a8;
+  --as-tag:      #e8f4fd;   /* 價錢牌 */
+  --as-tag-bd:   #4a90d9;
+  --as-reg:      #f4f7fa;   /* 收銀機 */
+  --as-bubble:   #ffffff;
 }
 
 .page { display: none; }
@@ -238,6 +244,68 @@ button { touch-action: manipulation; }
   background: var(--white); color: var(--text); font-size: 1.05rem; font-weight: 800; cursor: pointer; font-family: inherit;
 }
 .btn-result-home { background: var(--grad-btn); color: var(--white); border: none; }
+
+/* ── 小超市 ── */
+.shop { display: flex; flex-wrap: wrap; gap: 18px; width: 100%; align-items: stretch; text-align: left; }
+.shop-counter {
+  flex: 1 1 260px; padding: 16px; border-radius: var(--radius-sm);
+  background: var(--as-shelf); border: 2px solid var(--as-shelf-bd);
+}
+.shop-cust { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.shop-cust-face { font-size: 3rem; line-height: 1; }
+.shop-bubble {
+  padding: 6px 14px; border-radius: 16px; background: var(--as-bubble); border: 2px solid var(--as-shelf-bd);
+  font-size: 1.1rem; font-weight: 800; color: var(--text);
+}
+.shop-items { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.shop-item {
+  flex: 0 0 130px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 8px; border-radius: 14px; background: var(--white); box-shadow: var(--shadow);
+}
+.shop-emoji { font-size: 3.4rem; line-height: 1.1; }
+.shop-name { font-size: 1.1rem; font-weight: 800; color: var(--text); }
+.shop-tag {
+  padding: 2px 12px; border-radius: 8px; background: var(--as-tag); border: 2px solid var(--as-tag-bd);
+  font-family: var(--num-font); font-size: 1.5rem; font-weight: 700; color: var(--blue-dk);
+}
+.shop-reg {
+  flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border-radius: var(--radius-sm); background: var(--as-reg); border: 2px solid var(--border);
+}
+.shop-row { display: flex; align-items: center; gap: 12px; }
+.shop-lbl { flex: 0 0 4.2em; font-size: 1.25rem; font-weight: 900; color: var(--text); }
+.shop-val, .shop-slot { font-family: var(--num-font); font-size: 2.6rem; font-weight: 700; color: var(--text); }
+.shop-slot { min-width: 2em; }
+.shop-unit { font-size: 1.25rem; font-weight: 800; color: var(--muted); }
+.shop-paid { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.money { display: block; user-select: none; -webkit-user-select: none; }
+.money-coin { width: 44px; height: 44px; border-radius: 50%; }
+.money-bill { width: 88px; height: 44px; border-radius: 6px; }
+.shop-give { margin-top: 6px; padding-top: 12px; border-top: 2px dashed var(--border); display: flex; flex-direction: column; gap: 10px; }
+.shop-give-lbl { font-size: 1.2rem; font-weight: 900; color: var(--text); }
+.shop-give-lbl b { font-family: var(--num-font); font-size: 1.6rem; color: var(--blue-dk); }
+.shop-give-tip { margin-left: 8px; font-size: .95rem; font-weight: 700; color: var(--muted); }
+.shop-tray {
+  min-height: 72px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px;
+  border: 3px dashed var(--border); border-radius: 14px; background: var(--white);
+}
+.shop-tray img { cursor: pointer; touch-action: manipulation; }
+.shop-tray.right { border-style: solid; border-color: var(--as-ok); background: var(--as-ok-lt); }
+.shop-tray.wrong { border-style: solid; border-color: var(--as-bad); background: var(--as-bad-lt); }
+.shop-tray-empty { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.shop-bank { display: flex; flex-wrap: wrap; gap: 10px; }
+.shop-bank-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; cursor: pointer;
+  border: 2px solid var(--border); border-radius: 14px; background: var(--white); font-family: inherit;
+  font-size: .95rem; font-weight: 800; color: var(--text); touch-action: manipulation; transition: transform .1s;
+}
+.shop-bank-btn:active { transform: scale(.93); background: var(--blue-lt); }
+.shop-bank-btn .money-coin { width: 52px; height: 52px; }
+.shop-bank-btn .money-bill { width: 96px; height: 48px; margin: 2px 0; }
+.shop-done {
+  align-self: flex-end; padding: 12px 28px; border: none; border-radius: 14px; cursor: pointer;
+  background: var(--blue); color: var(--white); font-family: inherit; font-size: 1.2rem; font-weight: 900;
+}
 
 @media (max-width: 900px) {
   .game-body { flex-direction: column; align-items: stretch; }
