@@ -2,7 +2,7 @@
  *
  * 場景：收銀員的視角，前面是櫃台（輸送帶、掃描器、收銀機螢幕、錢櫃、兩個錢盤），櫃台後面站著客人。
  * 模型都用 Three.js 基本形狀組出來（不載入外部模型檔）；錢幣、鈔票的圖借用換算趣的 assets。
- * 數學作答（數字鍵盤、找好了）仍在 addsub.js 的 DOM 上，這裡只負責畫面、動畫、點商品／點錢。
+ * 作答全部在場景裡：點商品掃描、點錢櫃的錢找零、點盤子裡的錢拿回、按櫃台上的「找好了」；判定在 addsub.js。
  *
  * 給 addsub.js 用的介面（全部掛在 Shop3D 上）：
  *   load() → Promise       載入 three.min.js
@@ -13,10 +13,11 @@
  *   scan(i, fast) → Promise  第 i 樣商品滑過掃描器
  *   pay(q) → Promise       商品裝袋、客人把錢放到「客人付的錢」盤子
  *   openDrawer() / give(d) / take(d) / setChange(list)   找零
- *   react(ok)              客人點頭／搖頭
+ *   okEnabled(on)          「找好了」按鈕亮／暗
+ *   say(text, mood)        客人說話（對話框）；mood 'angry' 生氣變臉、'happy' 點頭
  *   leave() → Promise      零錢交給客人、客人離開
  *   screen(lines)          收銀機螢幕：[[名稱, 金額], …]
- *   onTap                  function({kind:'item', i} | {kind:'slot', d} | {kind:'tray', d})
+ *   onTap                  function({kind:'item', i} | {kind:'slot', d} | {kind:'tray', d} | {kind:'ok'})
  */
 'use strict';
 
@@ -41,7 +42,7 @@ var Shop3D = (function() {
     { shirt: 0x7f8c8d, hair: 0xcfcfcf, style: 'short', h: 1.0, glasses: true }
   ];
 
-  var T = null, R, scene, cam, stage, ray, texLoader;
+  var T = null, R, scene, cam, stage, ray, texLoader, okBtn, okCap, bubble = null;
   var tweens = [], gen = 0, raf = 0, lastNow = 0, beltRun = 0;
   var beltTex, laser, screenCtx, screenTex, drawerG, slotG, slotPos = {}, denoms = [1, 5, 10];
   var cust = null, items = [], paid = [], change = [], moneyTex = {}, matCache = {};
@@ -311,7 +312,13 @@ var Shop3D = (function() {
     var handR = mesh(new T.SphereGeometry(0.045, 12, 10), skin, 0, -0.4, 0, armR);
     mesh(new T.SphereGeometry(0.045, 12, 10), skin, 0, -0.4, 0, armL);
     var head = new T.Group(); head.position.set(0, 1.13, 0); g.add(head);
-    mesh(new T.SphereGeometry(0.17, 24, 18), skin, 0, 0, 0, head);
+    var face = new T.MeshStandardMaterial({ color: C.skin, roughness: 0.8 });   // 每個客人自己一份，生氣時臉會變紅
+    mesh(new T.SphereGeometry(0.17, 24, 18), face, 0, 0, 0, head);
+    var brows = [-1, 1].map(function(sx) {
+      var b = mesh(new T.BoxGeometry(0.065, 0.014, 0.012), std(C.eye), sx * 0.06, 0.075, 0.152, head);
+      b.rotation.z = sx * 0.45; b.visible = false;
+      return b;
+    });
     var cap = mesh(new T.SphereGeometry(0.178, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, 0, 0.01, -0.012, head);
     cap.rotation.x = -0.25;
     if (look.style === 'pony') { var pt = mesh(new T.SphereGeometry(0.06, 12, 10), hair, 0, 0.02, -0.19, head); pt.scale.set(1, 1.6, 1); }
@@ -326,7 +333,8 @@ var Shop3D = (function() {
     smile.rotation.z = Math.PI;
     if (look.glasses) [-0.06, 0.06].forEach(function(x) { mesh(new T.TorusGeometry(0.032, 0.004, 8, 20), std(0x555555), x, 0.02, 0.165, head); });
     g.scale.setScalar(look.h * 1.12);
-    g.userData = { legL: legL, legR: legR, armL: armL, armR: armR, head: head, body: body, eyes: eyes, handR: handR, blink: 2 + Math.random() * 3, walk: 0 };
+    g.userData = { legL: legL, legR: legR, armL: armL, armR: armR, head: head, body: body, eyes: eyes, handR: handR, blink: 2 + Math.random() * 3, walk: 0,
+                   face: face, brows: brows, smile: smile };
     return g;
   }
   function handPos() {
@@ -408,8 +416,8 @@ var Shop3D = (function() {
     laser = mesh(new T.BoxGeometry(0.008, 0.002, 0.26), new T.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.7 }), SCAN_X, TOP + 0.012, 0.02, scene);
     laser.castShadow = false;
     /* 收銀機螢幕 */
-    mesh(new T.CylinderGeometry(0.02, 0.03, 0.3), std(C.reg), 0.86, TOP + 0.15, -0.32, scene);
-    var scr = new T.Group(); scr.position.set(0.86, TOP + 0.4, -0.3); scr.rotation.set(-0.35, -0.3, 0); scene.add(scr);
+    mesh(new T.CylinderGeometry(0.02, 0.03, 0.3), std(C.reg), 0.74, TOP + 0.15, -0.34, scene);
+    var scr = new T.Group(); scr.position.set(0.74, TOP + 0.46, -0.32); scr.rotation.set(-0.35, -0.22, 0); scr.scale.setScalar(1.3); scene.add(scr);
     mesh(new T.BoxGeometry(0.5, 0.34, 0.04), std(C.reg), 0, 0, 0, scr);
     screenTex = canvasTex(512, 340, function() {}); screenCtx = screenTex._ctx;
     var face = new T.Mesh(new T.PlaneGeometry(0.46, 0.3), new T.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
@@ -429,6 +437,18 @@ var Shop3D = (function() {
     mesh(new T.BoxGeometry(0.8, 0.07, 0.32), std(C.drawer, { metalness: 0.3, roughness: 0.5 }), 0, 0.035, 0, drawerG);
     slotG = new T.Group(); slotG.position.y = 0.072; drawerG.add(slotG);
     buildSlots();
+    /* 「找好了」按鈕：櫃台上一顆綠色大按鈕 */
+    okBtn = new T.Group(); okBtn.position.set(-0.2, TOP, 0.33); scene.add(okBtn);
+    mesh(new T.CylinderGeometry(0.11, 0.12, 0.03, 32), std(C.reg, { metalness: 0.3, roughness: 0.4 }), 0, 0.015, 0, okBtn);
+    var okTex = canvasTex(256, 256, function(ctx) {
+      ctx.fillStyle = '#27ae60'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 64px ' + TEXT_FONT; ctx.fillText('找好了', 128, 132);
+    });
+    okCap = mesh(new T.CylinderGeometry(0.092, 0.092, 0.04, 32), [std(0x1e8449), new T.MeshStandardMaterial({ map: okTex, roughness: 0.4 }), std(0x1e8449)], 0, 0.05, 0, okBtn);
+    okCap.rotation.y = Math.PI / 2;
+    okBtn.traverse(function(o) { o.userData.tap = { kind: 'ok' }; });
+    api.okEnabled(false);
   }
 
   function buildSlots() {
@@ -481,6 +501,7 @@ var Shop3D = (function() {
     var w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
     if (w !== R._w || h !== R._h) { R._w = w; R._h = h; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (bubble) keepBubbleInView();
     R.render(scene, cam);
   }
 
@@ -505,9 +526,15 @@ var Shop3D = (function() {
     ray.setFromCamera(ndc, cam);
     var hits = ray.intersectObjects(scene.children, true);
     for (var i = 0; i < hits.length; i++) {
+      if (hits[i].object.userData.flying) continue;   // 還在飛的錢不能點（連點同一格時才不會點到剛飛出來的那個）
       for (var o = hits[i].object; o; o = o.parent) {
         var t = o.userData && o.userData.tap;
-        if (t && tapKinds[t.kind]) { e.preventDefault(); api.onTap(t); return; }
+        if (t && t.kind === 'item' && items[t.i] && items[t.i].userData.scanned) break;   // 掃過的商品點不到，換下一個被點到的東西
+        if (t && tapKinds[t.kind]) {
+          e.preventDefault();
+          if (t.kind === 'ok') tween(220, function(s, raw) { okCap.position.y = 0.05 - Math.sin(raw * Math.PI) * 0.018; });
+          api.onTap(t); return;
+        }
       }
     }
     if (tapKinds.item) {
@@ -528,6 +555,7 @@ var Shop3D = (function() {
     var p;
     if (kind === 'item') { p = items[v].position.clone(); p.y += items[v].userData.h / 2; }
     else if (kind === 'slot') p = slotPos[v].clone().setY(TOP + 0.08);
+    else if (kind === 'ok') p = okBtn.position.clone().setY(TOP + 0.07);
     else { var m = change.filter(function(c) { return c.userData.d === v; }).pop(); p = m.position.clone(); }
     p.project(cam);
     var r = R.domElement.getBoundingClientRect();
@@ -555,6 +583,7 @@ var Shop3D = (function() {
     if (!scene) return;
     gen++; tweens = []; beltRun = 0;
     if (cust) { scene.remove(cust); cust = null; }
+    bubble = null;
     items.concat(paid, change).forEach(function(o) { scene.remove(o); });
     items = []; paid = []; change = [];
     drawerG.position.z = 0.26;
@@ -599,7 +628,11 @@ var Shop3D = (function() {
     g.userData.scanned = true;
     var x0 = g.position.x;
     beltRun++;
-    return tween(fast ? 300 : 500, function(s) { g.position.x = x0 + (SCAN_X - x0) * s; }).then(function() {
+    var y0 = g.position.y;
+    /* 拿起來越過前面的商品，放到掃描器上 */
+    return tween(fast ? 300 : 500, function(s) {
+      g.position.x = x0 + (SCAN_X - x0) * s; g.position.y = y0 + Math.sin(s * Math.PI) * 0.22;
+    }).then(function() {
       beltRun--;
       if (my !== gen) return;
       beep();
@@ -673,13 +706,62 @@ var Shop3D = (function() {
   };
   api.changeList = function() { return change.map(function(m) { return m.userData.d; }); };
 
-  api.react = function(ok) {
+  api.okEnabled = function(on) {
+    okCap.material[1].color.setHex(on ? 0xffffff : 0x8c959e);
+    okCap.material[0].color.setHex(on ? 0x1e8449 : 0x6b737b);
+  };
+
+  /* 客人說話：頭旁邊的對話框；mood 'angry' 臉變紅、皺眉、嘴巴往下、搖頭，'happy' 點頭 */
+  function bubbleTex(text, angry) {
+    var W = 640, pad = 34, font = '900 46px ' + TEXT_FONT, lines = [], line = '';
+    var probe = document.createElement('canvas').getContext('2d'); probe.font = font;
+    text.split('').forEach(function(ch) {
+      if (probe.measureText(line + ch).width > W - pad * 2 - 20) { lines.push(line); line = ch; } else line += ch;
+    });
+    if (line) lines.push(line);
+    var H = lines.length * 60 + pad * 2 + 24;
+    var tex = canvasTex(W, H, function(ctx) {
+      ctx.fillStyle = angry ? '#fff1f1' : '#ffffff'; ctx.strokeStyle = angry ? '#e84444' : '#4a90d9'; ctx.lineWidth = 8;
+      rrect(ctx, 6, 6, W - 36, H - 30, 30); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W - 34, H * 0.45); ctx.lineTo(W - 4, H * 0.62); ctx.lineTo(W - 34, H * 0.62); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = angry ? '#c0392b' : '#1f3b57'; ctx.font = font; ctx.textBaseline = 'middle';
+      lines.forEach(function(l, i) { ctx.fillText(l, 6 + pad, 6 + pad + 30 + i * 60); });
+    });
+    tex.userData = { w: W, h: H };
+    return tex;
+  }
+  /* 對話框在客人左邊；畫面比較窄（平板直放）時往右推，整個留在畫面裡 */
+  function keepBubbleInView() {
+    var a = new T.Vector3(); bubble.getWorldPosition(a);
+    var wide = bubble.scale.x * cust.scale.x, l = a.clone(); l.x -= wide;
+    var pa = a.clone().project(cam), pl = l.project(cam);
+    if (pl.x >= -0.97) return;
+    var perM = (pa.x - pl.x) / wide;
+    bubble.position.x += (-0.97 - pl.x) / perM / cust.scale.x;
+  }
+  api.say = function(text, mood) {
     if (!cust) return;
-    var hd = cust.userData.head;
-    tween(700, function(s, raw) {
-      var w = Math.sin(raw * Math.PI * 4) * (1 - raw) * 0.35;
-      if (ok) hd.rotation.x = Math.abs(w); else hd.rotation.y = w;
-    }).then(function() { hd.rotation.set(0, 0, 0); });
+    var u = cust.userData, angry = mood === 'angry';
+    if (bubble) { cust.remove(bubble); bubble = null; }
+    u.face.color.setHex(angry ? 0xff9f8f : C.skin);
+    u.brows.forEach(function(b) { b.visible = angry; });
+    u.smile.rotation.z = angry ? 0 : Math.PI;
+    u.smile.position.y = angry ? -0.07 : -0.035;
+    if (angry || mood === 'happy') {
+      var hd = u.head;
+      tween(700, function(s, raw) {
+        var w = Math.sin(raw * Math.PI * 4) * (1 - raw) * 0.35;
+        if (angry) hd.rotation.y = w; else hd.rotation.x = Math.abs(w);
+      }).then(function() { hd.rotation.set(0, 0, 0); });
+    }
+    if (!text) return;
+    var tex = bubbleTex(text, angry), sc = 0.72 / cust.scale.x;
+    bubble = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false }));
+    bubble.center.set(1, 0.5);   // 放在客人左邊，才不會擋到右邊的收銀機螢幕
+    bubble.scale.set(sc, sc * tex.userData.h / tex.userData.w, 1);
+    bubble.position.set(-0.2, 1.2, 0.1);
+    bubble.renderOrder = 20;
+    cust.add(bubble);
   };
 
   api.leave = function() {
