@@ -56,7 +56,7 @@ var QU_APPS = [
   },
   {
     id: 'numsense', file: 'apps/learn/math/numsense/index.html',
-    icon: '🔢', name: '基礎數感', desc: '數字寫法・位值・數的順序',
+    icon: '🔢', name: '基礎數感', desc: '數字寫法・位值・大數讀寫',
     type: 'learn', category: 'math', group: 'number',
     theme: 'theme-teal', badge: '基礎數感', badgeClass: 'green',
     progress: 'numsense', summarize: _quTotalCorrect
@@ -98,21 +98,21 @@ var QU_APPS = [
   },
   {
     id: 'fractions', file: 'apps/learn/math/Fractions/index.html',
-    icon: '🍕', name: '分數趣', desc: '擴分、約分、通分與加減乘',
+    icon: '🍕', name: '分數小數趣', desc: '分數・小數・百分率',
     type: 'learn', category: 'math', group: 'frac',
-    theme: 'theme-orange', badge: '分數趣', badgeClass: 'orange',
+    theme: 'theme-orange', badge: '分數小數趣', badgeClass: 'orange',
     progress: null
   },
   {
     id: 'clock', file: 'apps/learn/math/clock/index.html',
-    icon: '🕐', name: '時間趣', desc: '看時鐘・撥時鐘',
+    icon: '🕐', name: '時間趣', desc: '看時鐘・撥時鐘・時間換算',
     type: 'learn', category: 'math', group: 'measure',
     theme: 'theme-pink', badge: '時間趣', badgeClass: 'green',
     progress: 'clock', summarize: _quTotalCorrect
   },
   {
     id: 'convert', file: 'apps/learn/math/convert/index.html',
-    icon: '📏', name: '換算趣', desc: '各種單位換算',
+    icon: '📏', name: '換算趣', desc: '長度・重量・容量・貨幣',
     type: 'learn', category: 'math', group: 'measure',
     theme: 'theme-green', badge: '換算LV1', badgeClass: 'green',
     progress: 'convert', summarize: _quTotalCorrect

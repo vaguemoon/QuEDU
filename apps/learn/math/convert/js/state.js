@@ -24,7 +24,7 @@ var gameStreak  = 0;
 
 // ── 填空輸入 ──
 var fillInputStr = '';        // 單答輸入值
-var fillInputArr = ['', ''];  // 多格答案的輸入值（分數、百分率）
+var fillInputArr = ['', ''];  // 多格答案的輸入值（例：1 m 25 cm）
 var activeFillIdx = 0;        // 雙答時目前作答欄（0 或 1）
 var answerCount = 1;          // 本題答案欄數（1 或 2）
 
@@ -36,9 +36,7 @@ var categoryStats  = {
   length:  { rounds: 0, stars: 0 },
   weight:  { rounds: 0, stars: 0 },
   volume:  { rounds: 0, stars: 0 },
-  money:   { rounds: 0, stars: 0 },
-  percent: { rounds: 0, stars: 0 },
-  decimal: { rounds: 0, stars: 0 }
+  money:   { rounds: 0, stars: 0 }
 };
 
 // ════════════════════════════════════════

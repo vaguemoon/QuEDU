@@ -1,4 +1,4 @@
-/* fractions.css — 分數趣（風格對齊乘法趣）*/
+/* fractions.css — 分數小數趣（風格對齊乘法趣）*/
 
 /* ── Page layout ── */
 .page { display: none; }
@@ -309,4 +309,50 @@
   font-size: .82rem; font-weight: 700; color: var(--muted);
   background: var(--blue-lt); border: 1.5px solid var(--border);
   border-radius: 10px; padding: 6px 14px; text-align: center; width: 100%;
+}
+
+/* ════════════════════════════════════════
+   部分與整體、百分率（原本在換算趣）
+   ════════════════════════════════════════ */
+:root {
+  --dc-bottle-bg: #ddeef8; --dc-bottle-fill: #4a90d9; --dc-bottle-line: #2d6fa8;
+  --dc-bar-bg: #f9d9a8;    --dc-bar-fill: #7b3f00;    --dc-bar-line: #5c3317;
+  --dc-pie-bg: #fdebd0;    --dc-pie-fill: #e67e22;    --dc-pie-line: #ca6f1e;
+  --dc-sep: rgba(255,255,255,.7);
+  --dc-dot-bg: #f5f0ff; --dc-dot: #8e44ad; --dc-dot-bd: #d4b8f0;
+}
+.dc-col {
+  flex: 0 0 210px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 10px; background: white; border: 2.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.dc-hint { font-size: .95rem; font-weight: 900; color: var(--blue-dk); }
+.dc-whole { width: 100%; display: flex; justify-content: center; touch-action: manipulation; }
+.dc-whole svg { max-width: 100%; cursor: pointer; }
+.dc-grid { display: grid; gap: 4px; width: 100%; }
+.dc-cell {
+  padding: 6px 0; border: 2px solid var(--border); border-radius: 8px; background: var(--bg);
+  font-size: .85rem; font-weight: 800; color: var(--muted); text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.dc-cell.on { background: var(--blue); border-color: var(--blue-dk); color: white; }
+.dc-status { font-size: .9rem; font-weight: 800; color: var(--muted); }
+.dc-status b { color: var(--blue-dk); font-size: 1.1rem; }
+.dc-clear {
+  padding: 6px 14px; border: 2px solid var(--border); border-radius: 10px; background: white;
+  font-family: inherit; font-size: .85rem; font-weight: 800; color: var(--muted); cursor: pointer;
+}
+.dc-bg-bottle { fill: var(--dc-bottle-bg); }
+.dc-fill-bottle { fill: var(--dc-bottle-fill); opacity: .8; }
+.dc-line-bottle { stroke: var(--dc-bottle-line); stroke-width: 3; }
+.dc-bg-bar { fill: var(--dc-bar-bg); }
+.dc-fill-bar { fill: var(--dc-bar-fill); opacity: .85; }
+.dc-line-bar { stroke: var(--dc-bar-line); stroke-width: 3; }
+.dc-bg-pie { fill: var(--dc-pie-bg); }
+.dc-fill-pie { fill: var(--dc-pie-fill); opacity: .85; }
+.dc-line-pie { stroke: var(--dc-pie-line); stroke-width: 3; }
+.dc-sep { stroke: var(--dc-sep); stroke-width: 2; }
+.fld-dec { min-width: 84px; }
+.fill-dot { font-family: 'Courier New', monospace; background: var(--dc-dot-bg); color: var(--dc-dot); border-color: var(--dc-dot-bd); }
+@media (max-width: 767px) {
+  .game-body { flex-wrap: wrap; }
+  .dc-col { flex-basis: 100%; }
 }
