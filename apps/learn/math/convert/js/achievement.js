@@ -57,7 +57,6 @@ var ACH_DEFS = [
 // 各題域精熟徽章（累計星星 ≥ 10）
 var CAT_BADGES = [
   { id: 'length-master', cat: 'length', icon: '📏', label: '長度達人', starsNeeded: 10 },
-  { id: 'time-master',   cat: 'time',   icon: '⏰', label: '時間高手', starsNeeded: 10 },
   { id: 'money-master',  cat: 'money',  icon: '💰', label: '換錢達人', starsNeeded: 10 }
 ];
 

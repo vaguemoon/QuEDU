@@ -34,13 +34,6 @@ var CAT_CONFIG = {
       { id: 'ml-l', label: 'ml ↔ L' }
     ]
   },
-  time: {
-    icon: '⏰', name: '時間換算',
-    subtypes: [
-      { id: 'large-to-small', label: '大到小' },
-      { id: 'small-to-large', label: '小到大' }
-    ]
-  },
   money: {
     icon: '💰', name: '貨幣換算',
     subtypes: [
@@ -72,12 +65,6 @@ var CAT_CONFIG = {
   }
 };
 
-var _TIME_ITEM_DEFS = [
-  { id: 'day-hour', ltsLabel: '日→時', stlLabel: '時→日' },
-  { id: 'hour-min', ltsLabel: '時→分', stlLabel: '分→時' },
-  { id: 'min-sec',  ltsLabel: '分→秒', stlLabel: '秒→分' }
-];
-
 // ════════════════════════════════════════
 //  選擇頁
 // ════════════════════════════════════════
@@ -87,7 +74,6 @@ function openCategory(cat) {
   currentCategory  = cat;
   selectSubtype    = CAT_CONFIG[cat].subtypes[0].id;
   selectDifficulty = CAT_CONFIG[cat].levels ? CAT_CONFIG[cat].levels[0].id : 'easy';
-  selectTimeItems  = { 'day-hour': false, 'hour-min': false, 'min-sec': false };
   renderSelectPage();
   showPage('select');
 }
@@ -151,31 +137,6 @@ function renderSelectPage() {
     html += '</div></div>';
   }
 
-  if (currentCategory === 'time') {
-    var isHard = selectDifficulty === 'hard';
-    html += '<div class="select-section">';
-    html += '<div class="select-label">換算項目' + (isHard ? '（可多選）' : '（單選）') + '</div>';
-    html += '<div class="time-items-group">';
-    _TIME_ITEM_DEFS.forEach(function(item) {
-      var label   = selectSubtype === 'large-to-small' ? item.ltsLabel : item.stlLabel;
-      var checked = selectTimeItems[item.id];
-      if (isHard) {
-        html += '<label class="time-item-label' + (checked ? ' active' : '') + '">' +
-          '<input type="checkbox" class="time-item-input" value="' + item.id + '"' +
-          (checked ? ' checked' : '') +
-          ' onchange="toggleTimeItem(\'' + item.id + '\')">' +
-          label + '</label>';
-      } else {
-        html += '<label class="time-item-label' + (checked ? ' active' : '') + '">' +
-          '<input type="radio" class="time-item-input" name="time-item" value="' + item.id + '"' +
-          (checked ? ' checked' : '') +
-          ' onchange="selectSingleTimeItem(\'' + item.id + '\')">' +
-          label + '</label>';
-      }
-    });
-    html += '</div></div>';
-  }
-
   html += '<button class="btn-start-big" onclick="startGame()">開始練習 →</button>';
 
   el.innerHTML = html;
@@ -200,25 +161,6 @@ function setDecType(type) {
 function setDifficulty(d) {
   sfxTap();
   selectDifficulty = d;
-  if (d === 'easy') {
-    var kept = false;
-    _TIME_ITEM_DEFS.forEach(function(item) {
-      if (kept) { selectTimeItems[item.id] = false; }
-      else if (selectTimeItems[item.id]) { kept = true; }
-    });
-  }
-  renderSelectPage();
-}
-
-function toggleTimeItem(id) {
-  selectTimeItems[id] = !selectTimeItems[id];
-  renderSelectPage();
-}
-
-function selectSingleTimeItem(id) {
-  _TIME_ITEM_DEFS.forEach(function(item) {
-    selectTimeItems[item.id] = (item.id === id);
-  });
   renderSelectPage();
 }
 
@@ -227,13 +169,8 @@ function selectSingleTimeItem(id) {
 // ════════════════════════════════════════
 
 function startGame() {
-  if (currentCategory === 'time') {
-    var hasItem = _TIME_ITEM_DEFS.some(function(item) { return selectTimeItems[item.id]; });
-    if (!hasItem) { showToast('請至少選一個換算項目！'); return; }
-  }
   currentSubtype    = selectSubtype;
   currentDifficulty = selectDifficulty;
-  currentTimeItems  = { 'day-hour': selectTimeItems['day-hour'], 'hour-min': selectTimeItems['hour-min'], 'min-sec': selectTimeItems['min-sec'] };
   gamePool    = generateQuestionPool(currentCategory, currentSubtype, currentDifficulty);
   if (gamePool.length === 0) { showToast('沒有可用題目，請換一種設定！'); return; }
   gamePoolIdx  = 0;
@@ -268,9 +205,6 @@ function loadQuestion() {
 
   if (currentCategory === 'money' && typeof sbInitForQuestion === 'function') {
     setTimeout(function() { sbInitForQuestion(gameQ); }, 60);
-  }
-  if (currentCategory === 'time' && typeof tsInitForQuestion === 'function') {
-    setTimeout(function() { tsInitForQuestion(gameQ); }, 60);
   }
   var isMeasure = (currentCategory === 'length' || currentCategory === 'weight' || currentCategory === 'volume');
   if (isMeasure && typeof msInitForQuestion === 'function') {
@@ -350,20 +284,17 @@ function renderQuestion() {
   if (dotKey) dotKey.classList.toggle('hidden', q.answerFormat !== 'decimal');
 
   var isMoney   = currentCategory === 'money';
-  var isTime    = currentCategory === 'time';
   var isMeasure = (currentCategory === 'length' || currentCategory === 'weight' || currentCategory === 'volume');
   var isDecimal = currentCategory === 'decimal';
-  var isRightPanel = isMoney || isTime || isMeasure || isDecimal;
+  var isRightPanel = isMoney || isMeasure || isDecimal;
   var gameRight  = document.getElementById('game-right');
   var gameLayout = document.getElementById('game-layout');
   if (gameRight)  gameRight.classList.toggle('hidden', !isRightPanel);
   if (gameLayout) gameLayout.classList.toggle('game-layout-single', !isRightPanel);
   var sbContainer = document.getElementById('sb-container');
-  var tsContainer = document.getElementById('ts-container');
   var msContainer = document.getElementById('ms-container');
   var dcContainer = document.getElementById('dc-container');
   if (sbContainer) sbContainer.classList.toggle('hidden', !isMoney);
-  if (tsContainer) tsContainer.classList.toggle('hidden', !isTime);
   if (msContainer) msContainer.classList.toggle('hidden', !isMeasure);
   if (dcContainer) dcContainer.classList.toggle('hidden', !isDecimal);
 }

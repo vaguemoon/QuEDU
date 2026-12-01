@@ -68,7 +68,6 @@ window.addEventListener('load', function() {
           bestStreak    = pData.bestStreak     || 0;
           categoryStats = pData.categoryStats  || {
             length: { rounds: 0, stars: 0 },
-            time:   { rounds: 0, stars: 0 },
             money:  { rounds: 0, stars: 0 }
           };
 

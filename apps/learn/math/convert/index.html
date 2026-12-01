@@ -67,13 +67,6 @@
           <div class="cat-card-sub">毫升・公升</div>
         </div>
       </button>
-      <button class="cat-card cat-card-time" onclick="openCategory('time')">
-        <div class="cat-card-icon">⏰</div>
-        <div class="cat-card-info">
-          <div class="cat-card-title">時間換算</div>
-          <div class="cat-card-sub">分鐘 ↔ 小時</div>
-        </div>
-      </button>
       <button class="cat-card cat-card-money" onclick="openCategory('money')">
         <div class="cat-card-icon">💰</div>
         <div class="cat-card-info">
@@ -199,28 +192,10 @@
         </div>
       </div>
 
-      <!-- 時間沙盒 -->
-      <div id="ts-container" class="hidden">
-        <div class="ts-scene">
-          <div class="ts-hint" id="ts-hint"></div>
-          <div class="ts-track-wrap">
-            <div class="ts-track" id="ts-track"></div>
-          </div>
-          <div class="ts-legend" id="ts-legend">
-            <span class="ts-leg ts-leg-large">■ 大單位</span>
-            <span class="ts-leg ts-leg-small">■ 小單位</span>
-          </div>
-        </div>
-        <div class="ts-statusbar">
-          <span id="ts-status" class="ts-status">場景：0 分</span>
-          <button class="sb-clear-btn" onclick="tsResetScene()">↺ 重置</button>
-        </div>
-      </div>
-
       <!-- 小數沙盒 -->
       <div id="dc-container" class="hidden"></div>
 
-      <!-- 彈窗（貨幣與時間沙盒共用） -->
+      <!-- 彈窗（貨幣與度量衡沙盒共用） -->
       <div id="sb-popup" class="sb-popup hidden"></div>
     </div>
 
@@ -274,7 +249,6 @@
 <script src="js/game.js"></script>
 <script src="js/achievement.js"></script>
 <script src="js/sandbox.js"></script>
-<script src="js/timesandbox.js"></script>
 <script src="js/measuresandbox.js"></script>
 <script src="js/decimalsandbox.js"></script>
 <script src="js/init.js"></script>

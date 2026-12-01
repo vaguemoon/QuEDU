@@ -218,3 +218,18 @@ button { touch-action: manipulation; }
   .keypad { position: static; flex-basis: auto; max-width: 420px; width: 100%; margin: 0 auto; }
   .key { height: 64px; }
 }
+
+/* ══ 時間換算（原本在換算趣） ══ */
+.cv-q { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 26px 0 18px; }
+.cv-given { font-size: 2.2rem; font-weight: 900; color: var(--text); }
+.cv-given .tn { font-family: var(--num-font); font-size: 3rem; }
+.cv-eq { font-size: 2.6rem; font-weight: 900; color: var(--blue-dk); }
+.cv-q .time-ans { font-size: 3rem; flex-wrap: wrap; }
+.cv-rule { display: inline-block; padding: 2px 12px; border-radius: 10px; background: var(--ck-min-lt); color: var(--ck-min); font-weight: 900; }
+.cv-bar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0 2px; }
+.cv-big, .cv-small, .cv-more { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 56px; padding: 4px 12px; border-radius: 10px; font-weight: 900; font-size: 1.05rem; }
+.cv-big { min-width: 96px; background: var(--ck-min); color: var(--white); }
+.cv-big small { font-size: .8rem; font-weight: 700; opacity: .9; }
+.cv-small { min-width: 70px; background: var(--ck-hour); color: var(--white); }
+.cv-more { color: var(--muted); }

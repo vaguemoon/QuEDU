@@ -3,7 +3,10 @@
  * 項目（ITEMS）：
  *   看時鐘寫時間  看指針，用數字鍵盤填「□ 時 □ 分」（整點只填時）
  *   撥時鐘        看「7 時 30 分」，拖曳指針撥出來，按「撥好了」
- * 程度：整點／半點／5 分 5 分數／幾時幾分（每 1 分）／綜合
+ *   換成小單位    2 小時 15 分 = □ 分（原本在換算趣「時間換算」）
+ *   換成大單位    135 分 = □ 小時 □ 分
+ * 程度：時鐘兩項是整點／半點／5 分 5 分數／幾時幾分（每 1 分）／綜合；
+ *       換算兩項是日和小時／小時和分／分和秒／三個單位／綜合
  * 指針是連動的（跟真的時鐘一樣）：撥分針轉過 12，時針會跟著走一格；撥時針時分針不動，
  * 時針只停在跟目前分鐘相符的位置（7 時 30 分 → 時針在 7 和 8 中間），所以畫面上不會出現不可能的時間。
  * 練習：不限題數、不顯示答對數；一定要自己答對才能下一題；第一次錯給方法提示，之後再錯公布解法（答案還是要自己填／撥）。
@@ -16,17 +19,28 @@
 var ROUND_SIZE = 10;
 var MASTER_MIN = 9;
 
-var LEVELS = [
+var MIX = { id: 'mix', icon: '🔀', name: '綜合', ex: '上面幾種混合' };
+var CLOCK_LEVELS = [
   { id: 'hour', icon: '🕐', name: '整點',         ex: '3 時' },
   { id: 'half', icon: '🕧', name: '半點',         ex: '3 時 30 分' },
   { id: 'min5', icon: '🖐️', name: '5 分 5 分數',  ex: '3 時 25 分' },
   { id: 'min1', icon: '⏱️', name: '幾時幾分',     ex: '3 時 27 分' },
-  { id: 'mix',  icon: '🔀', name: '綜合',         ex: '上面幾種混合' }
+  MIX
+];
+var CONV_LEVELS = [
+  { id: 'dh',    icon: '📅', name: '日和小時',   ex: '1 日 = 24 小時' },
+  { id: 'hm',    icon: '⏰', name: '小時和分',   ex: '1 小時 = 60 分' },
+  { id: 'ms',    icon: '⏱️', name: '分和秒',     ex: '1 分 = 60 秒' },
+  { id: 'chain', icon: '🔗', name: '三個單位',   ex: '1 日 2 小時 30 分' },
+  MIX
 ];
 var ITEMS = [
-  { id: 'read', icon: '👀', name: '看時鐘寫時間', ex: '看指針 → □ 時 □ 分' },
-  { id: 'set',  icon: '🖐️', name: '撥時鐘',       ex: '7 時 30 分 → 撥指針' }
+  { id: 'read', icon: '👀', name: '看時鐘寫時間', ex: '看指針 → □ 時 □ 分', levels: CLOCK_LEVELS },
+  { id: 'set',  icon: '🖐️', name: '撥時鐘',       ex: '7 時 30 分 → 撥指針', levels: CLOCK_LEVELS },
+  { id: 'down', icon: '⬇️', name: '換成小單位',   ex: '2 小時 15 分 = □ 分', levels: CONV_LEVELS },
+  { id: 'up',   icon: '⬆️', name: '換成大單位',   ex: '135 分 = □ 小時 □ 分', levels: CONV_LEVELS }
 ];
+function isConv(item) { return item === 'down' || item === 'up'; }
 
 var cfg = { item: 'read', level: 'hour' };
 try { var _saved = JSON.parse(localStorage.getItem('clock-cfg') || 'null'); if (_saved) cfg = Object.assign(cfg, _saved); } catch (e) {}
@@ -38,7 +52,7 @@ var lastMode = 'practice';
 function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function itemOf(id) { return ITEMS.find(function(i) { return i.id === id; }); }
-function levelOf(id) { return LEVELS.find(function(l) { return l.id === id; }); }
+function levelOf(item, id) { return itemOf(item).levels.find(function(l) { return l.id === id; }); }
 function nextHour(h) { return h % 12 + 1; }
 function timeText(h, m) { return h + ' 時' + (m ? ' ' + m + ' 分' : ''); }
 /* 畫面上的時間：數字用等寬字、「時」「分」用一般字型 */
@@ -59,7 +73,8 @@ function cnTime(h, m) {
 
 /* ══ 出題 ══ */
 function makeQuestion() {
-  var lv = cfg.level === 'mix' ? pick(LEVELS.filter(function(l) { return l.id !== 'mix'; })).id : cfg.level;
+  var lv = cfg.level === 'mix' ? pick(itemOf(cfg.item).levels.filter(function(l) { return l.id !== 'mix'; })).id : cfg.level;
+  if (isConv(cfg.item)) return genConv(cfg.item, lv);
   var h = ri(1, 12), m;
   if (lv === 'hour') m = 0;
   else if (lv === 'half') m = 30;
@@ -76,6 +91,52 @@ function makeQuestion() {
   }
   return q;
 }
+/* ══ 時間換算 ══
+   units 由大到小；amounts 是各單位的數量；total 是換成最小單位的量 */
+var UNIT = { d: { lab: '日', f: 24 }, h: { lab: '小時', f: 60 }, m: { lab: '分', f: 60 }, s: { lab: '秒' } };
+var CONV_UNITS = { dh: ['d', 'h'], hm: ['h', 'm'], ms: ['m', 's'] };
+function convFactor(units, i) {   /* 1 個 units[i] 是多少個最小單位 */
+  var f = 1;
+  for (var j = i; j < units.length - 1; j++) f *= UNIT[units[j]].f;
+  return f;
+}
+function genConv(item, lv) {
+  var units = lv === 'chain' ? pick([['d', 'h', 'm'], ['h', 'm', 's']]) : CONV_UNITS[lv], amounts = [], i;
+  for (var t = 0; t < 50; t++) {
+    amounts = [ri(1, lv === 'dh' ? 3 : lv === 'chain' ? 2 : 4)];
+    for (i = 1; i < units.length; i++) {
+      var f = UNIT[units[i - 1]].f;
+      /* 一部分出整的（2 小時 = 120 分）、一部分出半的（1 小時 30 分），其餘隨便 */
+      amounts.push(Math.random() < 0.15 ? 0 : Math.random() < 0.3 ? f / 2 : ri(1, f - 1));
+    }
+    if (lv !== 'chain' || amounts[units.length - 1]) break;
+  }
+  var total = 0;
+  for (i = 0; i < units.length; i++) total += amounts[i] * convFactor(units, i);
+  var q = { item: item, level: lv, units: units, amounts: amounts, total: total };
+  if (item === 'down') q.slots = [{ ans: String(total), w: String(total).length + 1, lab: UNIT[units[units.length - 1]].lab }];
+  else q.slots = units.map(function(u, i) { return { ans: String(amounts[i]), w: String(amounts[i]).length + 1, lab: UNIT[u].lab }; });
+  return q;
+}
+/* 2 小時 15 分（0 的單位不寫，最大的單位一定寫） */
+function amountsText(units, amounts) {
+  return units.map(function(u, i) { return amounts[i] || i === 0 ? amounts[i] + ' ' + UNIT[u].lab : ''; }).filter(Boolean).join(' ');
+}
+function amountsHtml(units, amounts) {
+  return units.map(function(u, i) { return amounts[i] || i === 0 ? '<span class="tn">' + amounts[i] + '</span> ' + UNIT[u].lab : ''; }).filter(Boolean).join(' ');
+}
+function convSmallLab(q) { return UNIT[q.units[q.units.length - 1]].lab; }
+function convText(q) { return amountsText(q.units, q.amounts) + ' = ' + q.total + ' ' + convSmallLab(q); }
+
+/* 長條圖：一格一個最大單位、後面接剩下的量（原本換算趣的時間沙盒，改成提示裡的靜態圖） */
+function convBarHtml(q) {
+  var u = q.units, last = u.length - 1, top = q.amounts[0], rest = q.total - top * convFactor(u, 0), h = '';
+  for (var i = 0; i < Math.min(top, 6); i++) h += '<div class="cv-big">1 ' + UNIT[u[0]].lab + '<small>= ' + convFactor(u, 0) + ' ' + UNIT[u[last]].lab + '</small></div>';
+  if (top > 6) h += '<div class="cv-more">…共 ' + top + ' 個</div>';
+  if (rest) h += '<div class="cv-small">' + rest + ' ' + UNIT[u[last]].lab + '</div>';
+  return '<div class="cv-bar">' + h + '</div>';
+}
+
 /* 撥分針一次跳幾分：每 1 分的程度才要一格一格撥 */
 function minuteStep(q) { return q.level === 'min1' ? 1 : 5; }
 
@@ -115,7 +176,6 @@ function statusKey(item, level) { return item + '_' + level; }
 
 function renderPickers() {
   if (!itemOf(cfg.item)) cfg.item = ITEMS[0].id;
-  if (!levelOf(cfg.level)) cfg.level = LEVELS[0].id;
   function card(x, on, onclick, extraCls) {
     return '<button class="pick-card' + (on ? ' on' : '') + (extraCls || '') + '" onclick="' + onclick + '">' +
       '<span class="pick-icon">' + x.icon + '</span>' +
@@ -125,13 +185,18 @@ function renderPickers() {
   document.getElementById('item-grid').innerHTML = ITEMS.map(function(i) {
     return card(i, i.id === cfg.item, "setItem('" + i.id + "')");
   }).join('');
-  document.getElementById('level-grid').innerHTML = LEVELS.map(function(l) {
+  if (!levelOf(cfg.item, cfg.level)) cfg.level = itemOf(cfg.item).levels[0].id;
+  document.getElementById('level-grid').innerHTML = itemOf(cfg.item).levels.map(function(l) {
     var st = levelStatus[statusKey(cfg.item, l.id)];
     return card(l, l.id === cfg.level, "setLevel('" + l.id + "')", st ? ' st-' + st : '');
   }).join('');
 }
 function saveCfg() { try { localStorage.setItem('clock-cfg', JSON.stringify(cfg)); } catch (e) {} }
-function setItem(id) { cfg.item = id; saveCfg(); renderPickers(); }
+function setItem(id) {
+  /* 時鐘兩項之間、換算兩項之間切換時保留程度，跨過去才回到第一個程度 */
+  if (isConv(id) !== isConv(cfg.item)) cfg.level = itemOf(id).levels[0].id;
+  cfg.item = id; saveCfg(); renderPickers();
+}
 function setLevel(id) { cfg.level = id; saveCfg(); renderPickers(); }
 
 function showPage(name) {
@@ -152,7 +217,7 @@ function startRound(mode) {
   round = { mode: mode, qs: qs, idx: 0, correct: 0, failed: [], roundNo: 1, firstRoundCorrect: 0,
             totalAnswered: 0, totalCorrect: 0, savedAnswered: 0, savedCorrect: 0 };
   document.getElementById('hud-mode').textContent = (mode === 'exam' ? '📝 測驗' : '🎯 練習') + '・' +
-    itemOf(cfg.item).name + '・' + levelOf(cfg.level).name;
+    itemOf(cfg.item).name + '・' + levelOf(cfg.item, cfg.level).name;
   document.getElementById('hud-progress').classList.toggle('hidden', practice);
   document.querySelector('.hud-score').classList.toggle('hidden', practice);
   showPage('game');
@@ -183,17 +248,18 @@ function renderQuestion() {
   document.getElementById('hud-correct').textContent = round.correct;
   document.getElementById('q-hint').textContent = q.item === 'read'
     ? (q.slots.length > 1 ? '時鐘上是幾時幾分？' : '時鐘上是幾時？')
-    : '拖曳時鐘的指針，撥出下面的時間';
+    : q.item === 'set' ? '拖曳時鐘的指針，撥出下面的時間'
+    : q.item === 'down' ? '換成' + convSmallLab(q) + '是多少？' : '換成' + q.units.map(function(u) { return UNIT[u].lab; }).join('、') + '是多少？';
   resetInput(q);
   hideFeedback();
-  document.querySelector('.game-body').classList.toggle('no-keypad', q.item !== 'read');
+  document.querySelector('.game-body').classList.toggle('no-keypad', !q.slots);
   setKeypad(true);
   renderArea();
   if (q.item === 'set') sayText(cnTime(q.h, q.m));
 }
 
 function resetInput(q) {
-  inp = q.item === 'read' ? { vals: q.slots.map(function() { return ''; }), active: 0 } : { t: q.start };
+  inp = q.slots ? { vals: q.slots.map(function() { return ''; }), active: 0 } : { t: q.start };
 }
 
 /* 練習時鐘外圈標分鐘數；測驗不標 */
@@ -209,6 +275,14 @@ function slotHtml(i) {
 function renderArea() {
   var q = curQ(), area = document.getElementById('q-area'), side;
   var ghost = q.showAns ? { h: q.h, m: q.m } : null;
+  if (isConv(q.item)) {
+    var ans = '<span class="time-ans">' + q.slots.map(function(s, i) {
+      return slotHtml(i) + '<span class="time-unit">' + s.lab + '</span>';
+    }).join('') + '</span>';
+    var given = q.item === 'down' ? amountsHtml(q.units, q.amounts) : '<span class="tn">' + q.total + '</span> ' + convSmallLab(q);
+    area.innerHTML = '<div class="cv-q"><span class="cv-given">' + given + '</span><span class="cv-eq">=</span>' + ans + '</div>';
+    return;
+  }
   if (q.item === 'read') {
     side = '<div class="time-ans">' + q.slots.map(function(s, i) {
       return slotHtml(i) + '<span class="time-unit">' + s.lab + '</span>';
@@ -297,8 +371,13 @@ function submitSet() {
 function pressKey(k) {
   if (!round) return;
   var q = curQ();
-  if (q.done || q.item !== 'read') return;
-  if (k === 'ok') { submitRead(); return; }
+  if (q.done || !q.slots) return;
+  if (k === 'ok') {
+    /* 換算有好幾格：這格填了、後面還有空格就先跳過去 */
+    var nx = inp.vals.indexOf('', inp.active + 1);
+    if (isConv(q.item) && inp.vals[inp.active] !== '' && nx > 0) { inp.active = nx; renderArea(); return; }
+    submitRead(); return;
+  }
   q.mark = null;
   var a = inp.active, s = q.slots[a];
   if (k === 'del') {
@@ -309,14 +388,14 @@ function pressKey(k) {
     else if (inp.vals[a].length < s.w) inp.vals[a] += k;
     else inp.vals[a] = k;
     /* 時：打 2～9 或打滿兩位就跳到分；打 1 先停著（可能是 10、11、12），要填分就點分的格子 */
-    if (a === 0 && q.slots.length > 1 && (inp.vals[0].length === 2 || +inp.vals[0] >= 2)) inp.active = 1;
+    if (q.item === 'read' && a === 0 && q.slots.length > 1 && (inp.vals[0].length === 2 || +inp.vals[0] >= 2)) inp.active = 1;
   }
   renderArea();
 }
 function selectSlot(i) {
   if (!round) return;
   var q = curQ();
-  if (q.done || q.item !== 'read' || i >= q.slots.length) return;
+  if (q.done || !q.slots || i < 0 || i >= q.slots.length) return;
   inp.active = i;
   renderArea();
 }
@@ -324,7 +403,7 @@ function selectSlot(i) {
 function submitRead() {
   var q = curQ();
   for (var i = 0; i < q.slots.length; i++) {
-    if (inp.vals[i] === '') { showToast(q.slots.length > 1 ? '時和分都要填' : '先輸入答案喔'); return; }
+    if (inp.vals[i] === '') { showToast(q.slots.length > 1 ? '每一格都要填' : '先輸入答案喔'); return; }
   }
   q.tries++;
   var ok = q.slots.every(function(s, i) { return parseInt(inp.vals[i], 10) === parseInt(s.ans, 10); });
@@ -341,6 +420,13 @@ function readMistake(q) {
   if (uh === q.h && q.m % 5 === 0 && q.m && um === q.m / 5) return 'minnum';
   return '';
 }
+/* 換算最常見的錯：把 1 小時當成 100 分（像十進位那樣換） */
+function convMistake(q) {
+  if (q.item !== 'down') return '';
+  var u = q.units, tens = 0;
+  for (var i = 0; i < u.length; i++) tens += q.amounts[i] * Math.pow(100, u.length - 1 - i);
+  return parseInt(inp.vals[0], 10) === tens && tens !== q.total ? 'decimal' : '';
+}
 function setMistake(q) {
   var h = Math.floor(inp.t / 60) || 12, m = inp.t % 60;
   if (m !== q.m && h === q.h) return 'min';
@@ -353,12 +439,13 @@ var MISTAKE_HEAD = {
   nexthour: '⏰ 時針還沒走到 ',
   minnum: '🖐️ 分針指的數字不是分鐘喔！',
   min: '分針（長針）還不對',
-  hour: '時針（短針）還不對'
+  hour: '時針（短針）還不對',
+  decimal: '⚠️ 時間不是 100 進位喔！'
 };
 
 function onWrong(q) {
   try { sfxWrong(); } catch (e) {}
-  var mk = q.item === 'read' ? readMistake(q) : setMistake(q);
+  var mk = q.item === 'read' ? readMistake(q) : q.item === 'set' ? setMistake(q) : convMistake(q);
   var head = mk === 'nexthour' ? MISTAKE_HEAD.nexthour + nextHour(q.h) + '！' : MISTAKE_HEAD[mk] || '';
   q.mark = 'wrong';
   if (round.mode === 'practice') {
@@ -366,7 +453,7 @@ function onWrong(q) {
     if (q.tries >= 2) q.showAns = true;
     renderArea();
     showFeedback(q.tries === 1 ? 'hint' : 'bad', head || (q.tries === 1 ? '💡 再想一想' : '看看解法，再試一次'), explainHtml(q, q.tries >= 2));
-    if (q.item === 'read') {
+    if (q.slots) {
       setTimeout(function() {
         if (curQ() !== q || q.done) return;
         q.mark = null; resetInput(q); renderArea();
@@ -377,10 +464,10 @@ function onWrong(q) {
   /* 測驗答錯：公布答案，錯的下一輪重考 */
   q.done = true; q.showAns = true;
   round.failed.push(q);
-  if (q.item === 'read') { q.slots.forEach(function(s, i) { inp.vals[i] = s.ans; }); q.mark = 'right'; }
+  if (q.slots) { q.slots.forEach(function(s, i) { inp.vals[i] = s.ans; }); q.mark = 'right'; }
   renderArea();
   setKeypad(false);
-  showFeedback('bad', (head ? head + ' ' : '') + '答案是 ' + timeText(q.h, q.m), explainHtml(q, true), true);
+  showFeedback('bad', (head ? head + ' ' : '') + '答案是 ' + (isConv(q.item) ? convText(q) : timeText(q.h, q.m)), explainHtml(q, true), true);
   round.totalAnswered++;
 }
 
@@ -393,7 +480,7 @@ function onRight(q) {
   try { sfxCorrect(); } catch (e) {}
   renderArea();
   setKeypad(false);
-  var said = cnTime(q.h, q.m);
+  var said = isConv(q.item) ? convText(q).replace(' = ', '等於') : cnTime(q.h, q.m);
   showFeedback('ok', first ? '⭕ 答對了！' : '⭕ 這次對了！', '<span class="fb-said">🔊 ' + escHtml(said) + '</span>');
   /* 唸完才換題（至少停 900ms）；有些平板 onend 不會觸發，最多等 5 秒 */
   var spoke = false, waited = false, gone = false;
@@ -417,7 +504,44 @@ function nextQuestion() {
 }
 
 /* ══ 提示／解法（reveal=false 只講方法，true 連答案一起） ══ */
+function convExplain(q, reveal) {
+  var u = q.units, last = u.length - 1, small = UNIT[u[last]].lab, L = [], i;
+  var rules = u.slice(0, last).map(function(x, i) { return '1 ' + UNIT[x].lab + ' = ' + UNIT[x].f + ' ' + UNIT[u[i + 1]].lab; });
+  L.push('<span class="cv-rule">' + rules.join('，') + '</span>');
+  if (q.item === 'down') {
+    if (!reveal) {
+      L.push(u.length > 2 ? '一層一層換：先把' + UNIT[u[0]].lab + '換成' + UNIT[u[1]].lab + '，加起來，再換成' + small + '。'
+                          : q.amounts[0] + ' ' + UNIT[u[0]].lab + '是 ' + q.amounts[0] + ' 個 ' + UNIT[u[0]].f + ' ' + small + '，再加上後面的' + small + '。');
+      L.push(convBarHtml(q));
+      return L.join('<br>');
+    }
+    var acc = q.amounts[0];
+    for (i = 1; i <= last; i++) {
+      var nx = acc * UNIT[u[i - 1]].f + q.amounts[i];
+      L.push(acc + ' ' + UNIT[u[i - 1]].lab + ' = ' + acc + ' × ' + UNIT[u[i - 1]].f + ' = ' + (acc * UNIT[u[i - 1]].f) + ' ' + UNIT[u[i]].lab +
+             (q.amounts[i] ? '，再加 ' + q.amounts[i] + ' ' + UNIT[u[i]].lab + ' = <b>' + nx + ' ' + UNIT[u[i]].lab + '</b>' : ''));
+      acc = nx;
+    }
+    return L.join('<br>');
+  }
+  if (!reveal) {
+    L.push(q.total + ' ' + small + '裡面有幾個 ' + UNIT[u[last - 1]].f + ' ' + small + '？' +
+           (u.length > 2 ? '換好之後，再看' + UNIT[u[1]].lab + '裡有幾個 ' + UNIT[u[0]].f + ' ' + UNIT[u[1]].lab + '。' : '剩下的就是' + small + '。'));
+    L.push(convBarHtml(q));
+    return L.join('<br>');
+  }
+  var cur = q.total;
+  for (i = last; i > 0; i--) {
+    var f = UNIT[u[i - 1]].f, qn = Math.floor(cur / f), r = cur % f;
+    L.push(cur + ' ' + UNIT[u[i]].lab + ' ÷ ' + f + ' = ' + qn + ' … ' + r + ' → ' + qn + ' ' + UNIT[u[i - 1]].lab + (r ? ' ' + r + ' ' + UNIT[u[i]].lab : ''));
+    cur = qn;
+  }
+  L.push('答案：<b>' + amountsText(u, q.amounts) + '</b>');
+  return L.join('<br>');
+}
+
 function explainHtml(q, reveal) {
+  if (isConv(q.item)) return convExplain(q, reveal);
   var h = q.h, m = q.m, k = Math.floor(m / 5), r = m % 5, L = [];
   var hr = '<span class="c-h">', mn = '<span class="c-m">', end = '</span>';
   if (!reveal) {
@@ -559,8 +683,8 @@ document.addEventListener('keydown', function(e) {
   if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); }
   else if (e.key === 'Backspace') { e.preventDefault(); pressKey('del'); }
   else if (e.key === 'Enter') { e.preventDefault(); pressKey('ok'); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); selectSlot(0); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); selectSlot(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); selectSlot(inp.active - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); selectSlot(inp.active + 1); }
 });
 
 window.addEventListener('load', function() {
