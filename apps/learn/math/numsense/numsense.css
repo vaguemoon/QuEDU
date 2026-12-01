@@ -327,3 +327,37 @@ button { touch-action: manipulation; }
   .hc.hc-big { grid-template-columns: repeat(10, 34px); grid-auto-rows: 34px; }
   .hc-big .hc-c { font-size: .95rem; }
 }
+
+/* ══ 大數的讀法／寫法（原本在換算趣「數的讀寫」） ══ */
+.big-col { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 100%; }
+.big-col .big-num { font-size: 3.6rem; letter-spacing: 2px; }
+.cn-word.cn-long { font-size: 2.6rem; letter-spacing: 2px; flex-wrap: wrap; justify-content: center; }
+.slot.slot-long { min-width: 4em; }
+.slot.slot-cn { min-width: 5em; max-width: 100%; height: auto; min-height: 1.4em; padding: 2px .3em;
+  font-family: 'Noto Sans TC', sans-serif; font-size: 2rem; letter-spacing: 2px; flex-wrap: wrap; word-break: break-all; }
+.keypad-cn { grid-template-columns: repeat(5, 1fr); flex-basis: 340px; }
+.keypad-cn .key { font-family: 'Noto Sans TC', sans-serif; font-size: 1.7rem; height: 64px; }
+.keypad-cn .key-unit { background: var(--blue-lt); color: var(--blue-dk); }
+.keypad-cn .key-zero { color: var(--ns-bad); }
+.keypad-cn .key-wide { grid-column: span 2; }
+.nr-scroll { overflow-x: auto; max-width: 100%; margin: 6px auto; }
+.nr-grid { display: inline-grid; border-left: 2px solid var(--border); border-top: 2px solid var(--border); background: var(--white); }
+.nr-grid > div { min-width: 44px; padding: 4px 6px; text-align: center; border-right: 2px solid var(--border); border-bottom: 2px solid var(--border); }
+.nr-grid > .nr-edge { border-right: 3px solid var(--blue-dk); }
+.nr-h { font-size: .85rem; font-weight: 800; color: var(--muted); background: var(--blue-lt); white-space: nowrap; }
+.nr-d { font-family: var(--num-font); font-size: 1.7rem; font-weight: 900; color: var(--text); }
+.nr-d.nr-zero { color: var(--ns-bad); }
+.nr-tip { margin-top: 6px; font-size: 1rem; font-weight: 700; color: var(--muted); line-height: 1.5; }
+.nr-ans { color: var(--ns-ok); letter-spacing: 1px; }
+.nr-sec { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 1.6rem; font-weight: 900; color: var(--text); letter-spacing: 2px; }
+.nr-cut { color: var(--blue); font-weight: 400; margin: 0 2px; }
+.rv-big .big-col { padding: 8px 0; }
+.rv-big-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rv-big-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border: 2px solid var(--border);
+  border-radius: 10px; background: var(--white); cursor: pointer; touch-action: manipulation; text-align: center; }
+.rv-big-cell.on { border-color: var(--blue); background: var(--blue-lt); }
+.rv-big-cell .rv-cn-w { white-space: normal; }
+@media (max-width: 900px) {
+  .rv-big-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .big-col .big-num { font-size: 2.6rem; }
+}

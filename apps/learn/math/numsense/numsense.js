@@ -46,8 +46,17 @@ var ITEMS = [
   { id: 'oddeven', icon: '⚖️', name: '單數與雙數', ex: '7 是單數、8 是雙數', levels: [
     { id: 'e20',  icon: '🔵', name: '20 以內（看圓點）', ex: '13 → 單數' },
     { id: 'e100', icon: '💯', name: '100 以內（看個位）', ex: '48 → 雙數' }
-  ] }
+  ] },
+  { id: 'bigread',  icon: '🗣️', name: '大數的讀法', ex: '30508 → 三萬零五百零八', levels: bigLevels('read') },
+  { id: 'bigwrite', icon: '🏗️', name: '大數的寫法', ex: '三萬零五百零八 → 30508', levels: bigLevels('write') }
 ];
+
+/* 大數的讀法／寫法（原本在換算趣「數的讀寫」）：依課本進度用位數分程度 */
+function bigLevels(dir) {
+  return [['k', '🧱', '千以內（三位數）', 305, '三百零五'], ['w', '🏠', '萬以內（四位數）', 4070, '四千零七十'],
+          ['y', '🏙️', '億以內（五～八位數）', 30508, '三萬零五百零八'], ['z', '🌏', '兆以內（九～十二位數）', 200030000, '二億零三萬']]
+    .map(function(a) { return { id: a[0], icon: a[1], name: a[2], ex: dir === 'read' ? a[3] + ' → ' + a[4] : a[4] + ' → ' + a[3] }; });
+}
 
 var cfg = { item: 'write', level: 'teen' };
 try { var _saved = JSON.parse(localStorage.getItem('numsense-cfg') || 'null'); if (_saved) cfg = Object.assign(cfg, _saved); } catch (e) {}
@@ -76,7 +85,7 @@ function makeQuestion() {
   var it = itemOf(cfg.item), lv = cfg.level;
   if (lv === 'mix' && cfg.item !== 'write') lv = pick(it.levels.filter(function(l) { return l.id !== 'mix'; })).id;
   var q = { item: cfg.item, level: lv };
-  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven })[cfg.item](q);
+  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, bigread: genBig, bigwrite: genBig })[cfg.item](q);
   return q;
 }
 
@@ -165,6 +174,64 @@ function genOddEven(q) {
   q.answerIdx = q.n % 2 === 1 ? 0 : 1;
 }
 
+/* ── 大數的讀法／寫法 ── */
+/* 範圍：位數區間＋非首位出現 0 的機率（0 要讀「零」是這單元的重點，刻意多出） */
+var BIG_LEVELS = {
+  k: { minLen: 3, maxLen: 3,  zeroP: .3  },
+  w: { minLen: 4, maxLen: 4,  zeroP: .35 },
+  y: { minLen: 5, maxLen: 8,  zeroP: .4  },
+  z: { minLen: 9, maxLen: 12, zeroP: .45 }
+};
+var CN_UNIT  = ['', '十', '百', '千'];
+var CN_GROUP = ['', '萬', '億', '兆'];
+
+/* 課本讀法：四位一節（個／萬／億），節內照「千百十」讀；
+   中間不管連續幾個 0 只讀一個「零」，末尾的 0 不讀；最前面的「一十」讀成「十」。
+   每一節最後面的 0 不讀：805413 讀「八十萬五千四百一十三」（萬那節的 0 在節尾，下一節從千位開始就不加零）；
+   下一節開頭是 0（100005 → 十萬零五）或整節都是 0（200003000 → 二億零三千）才要讀零 */
+function numToCn(n) {
+  if (n === 0) return '零';
+  var s = String(n), L = s.length, out = '', started = false, pendingZero = false;
+  for (var i = 0; i < L; i++) {
+    var d = +s[i], pos = L - 1 - i, u = pos % 4, g = Math.floor(pos / 4);
+    if (d === 0) {
+      if (started) pendingZero = true;
+    } else {
+      if (pendingZero) { out += '零'; pendingZero = false; }
+      if (!(d === 1 && u === 1 && !started)) out += CN_D[d];
+      out += CN_UNIT[u];
+      started = true;
+    }
+    if (u === 0 && g > 0 && +s.slice(Math.max(0, i - 3), i + 1) > 0) {
+      out += CN_GROUP[g];
+      pendingZero = false; // 這一節節尾的 0 不讀，也不帶到下一節
+    }
+  }
+  return out;
+}
+
+/* 判分前統一寫法：「兩百／兩千／兩萬…」＝「二」；開頭或「零」後面的「一十」＝「十」 */
+function cnNormalize(str) {
+  return String(str).replace(/兩(?=[百千萬億兆])/g, '二').replace(/(^|零)一十/g, '$1十');
+}
+
+function bigNum(level) {
+  var lv = BIG_LEVELS[level] || BIG_LEVELS.k;
+  var L = ri(lv.minLen, lv.maxLen), d = [ri(1, 9)];
+  for (var i = 1; i < L; i++) d.push(Math.random() < lv.zeroP ? 0 : ri(1, 9));
+  /* 億／兆範圍：有時整節都是 0（如 3 0000 0052），練「整節是 0 也只讀一個零」 */
+  if (L >= 9 && Math.random() < .3) {
+    var start = L - 8 + ri(0, 3);   // 萬那一節裡某一位開始
+    for (var j = start; j < Math.min(L - 1, start + 4); j++) d[j] = 0;
+  }
+  return parseInt(d.join(''), 10);
+}
+
+function genBig(q) {
+  q.n = bigNum(q.level); q.cn = numToCn(q.n);
+  q.slots = q.item === 'bigread' ? [{ ans: q.cn, w: 30, cn: true }] : [{ ans: String(q.n), w: String(q.n).length + 2 }];
+}
+
 /* ══ 首頁選單 ══ */
 function statusKey(item, level) { return item + '_' + level; }
 
@@ -234,7 +301,9 @@ var Q_HINT = {
   join: '合起來是多少？先填十位，再填個位',
   seq: '□ 裡應該是多少？',
   chart: '百數表裡藍色的格子是多少？',
-  oddeven: '這個數是單數還是雙數？'
+  oddeven: '這個數是單數還是雙數？',
+  bigread: '這個數怎麼讀？用國字鍵盤寫出讀法',
+  bigwrite: '寫成數字'
 };
 
 var inp = null;   // { vals: [...], active: 0 }
@@ -249,10 +318,15 @@ function renderQuestion() {
   document.getElementById('q-hint').textContent = Q_HINT[q.item === 'place' ? q.level : q.item];
   resetInput(q);
   hideFeedback();
+  /* 大數的讀法要寫國字：換成國字鍵盤 */
+  var cnSlot = !!(q.slots && q.slots[0].cn);
   document.querySelector('.game-body').classList.toggle('no-keypad', !q.slots);
+  document.getElementById('keypad').classList.toggle('hidden', cnSlot);
+  document.getElementById('keypad-cn').classList.toggle('hidden', !cnSlot);
   setKeypad(true);
   renderArea();
   if (q.item === 'write') sayCn(q.n);
+  if (q.item === 'bigwrite') sayText(q.cn);
 }
 
 function resetInput(q) {
@@ -262,7 +336,7 @@ function resetInput(q) {
 /* ── 作答格 ── */
 function slotHtml(i) {
   var q = curQ(), s = q.slots[i];
-  var cls = 'slot';
+  var cls = 'slot' + (s.cn ? ' slot-cn' : s.w > 3 ? ' slot-long' : '');
   if (!q.done && inp.active === i) cls += ' active';
   if (q.mark) cls += ' ' + q.mark;
   return '<span class="' + cls + '" data-slot="' + i + '">' + escHtml(inp.vals[i]) + '</span>';
@@ -321,6 +395,11 @@ function renderArea() {
     }).join('<span class="sep">、</span>') + '</div>';
   } else if (q.item === 'chart') {
     h = '<div class="hc-wrap">' + chartHtml(q) + '</div>';
+  } else if (q.item === 'bigread') {
+    h = '<div class="big-col"><div class="big-num">' + q.n + '</div><div class="q-text">讀作 ' + slotHtml(0) + '</div></div>';
+  } else if (q.item === 'bigwrite') {
+    h = '<div class="big-col"><div class="cn-word cn-long">' + q.cn + '<button class="btn-say" onclick="sayText(curQ().cn)" title="再聽一次">🔊</button></div>' +
+        '<div class="q-text">寫作 ' + slotHtml(0) + '</div></div>';
   } else {
     h = '<div class="big-num">' + q.n + '</div><div class="choice-row">' + q.choices.map(function(c, i) {
       var cls = 'choice-btn';
@@ -354,6 +433,7 @@ function sayText(text, onEnd) {
 function cnCount(d) { return d === 2 ? '兩' : CN_D[d]; }
 function answerSpeech(q) {
   if (q.choices) return cnNum(q.n) + '是' + q.choices[q.answerIdx];
+  if (q.cn) return q.cn;
   if (q.item === 'seq' || q.item === 'chart') return cnNum(+q.slots[0].ans);
   var t = Math.floor(q.n / 10), o = q.n % 10;
   if (q.item === 'place') return cnNum(q.n) + '是' + cnCount(t) + '個十' + (o ? '和' + cnCount(o) + '個一' : '');
@@ -367,8 +447,10 @@ function pressKey(k) {
   var q = curQ();
   if (q.done || !q.slots) return;
   if (k === 'ok') { submit(); return; }
-  q.mark = null;
   var a = inp.active, s = q.slots[a];
+  /* 國字格只收國字、數字格只收數字（實體鍵盤打的也一樣） */
+  if (k !== 'del' && !!s.cn === /^[0-9]$/.test(k)) return;
+  q.mark = null;
   if (k === 'del') {
     if (inp.vals[a] !== '') inp.vals[a] = inp.vals[a].slice(0, -1);
     else if (a > 0) { inp.active = a - 1; inp.vals[a - 1] = ''; }
@@ -397,7 +479,9 @@ function submit() {
     if (inp.vals[i] === '') { showToast(q.slots.length > 1 ? '還有格子沒填' : '先輸入答案喔'); return; }
   }
   q.tries++;
-  var ok = q.slots.every(function(s, i) { return parseInt(inp.vals[i], 10) === parseInt(s.ans, 10); });
+  var ok = q.slots.every(function(s, i) {
+    return s.cn ? cnNormalize(inp.vals[i]) === cnNormalize(s.ans) : parseInt(inp.vals[i], 10) === parseInt(s.ans, 10);
+  });
   if (ok) { onRight(q); return; }
   onWrong(q);
 }
@@ -431,7 +515,8 @@ function onWrong(q) {
     showFeedback(q.tries === 1 || swapped ? 'hint' : 'bad', head, explainHtml(q, q.tries >= 2));
     setTimeout(function() {
       if (curQ() !== q || q.done) return;
-      q.mark = null; resetInput(q); renderArea();
+      /* 大數的答案很長，留著讓學生用 ⌫ 改錯的地方就好 */
+      q.mark = null; if (!q.cn) resetInput(q); renderArea();
     }, 900);
     return;
   }
@@ -447,6 +532,7 @@ function onWrong(q) {
 
 function answerText(q) {
   if (q.choices) return q.choices[q.answerIdx];
+  if (q.item === 'bigread') return q.cn;
   if (q.item === 'place' && q.level === 'split') return q.slots[0].ans + ' 個十 和 ' + q.slots[1].ans + ' 個一';
   return String(q.item === 'seq' || q.item === 'chart' ? q.slots[0].ans : q.n);
 }
@@ -491,7 +577,7 @@ function nextQuestion() {
 }
 
 function setKeypad(on) {
-  document.querySelectorAll('#keypad .key').forEach(function(k) { k.disabled = !on; });
+  document.querySelectorAll('.keypad .key').forEach(function(k) { k.disabled = !on; });
 }
 function hideFeedback() {
   document.getElementById('feedback').classList.add('hidden');
@@ -516,8 +602,34 @@ function pvTable(n) {
     '<div class="d d-ten">' + Math.floor(n / 10) + '</div><div class="d d-one">' + (n % 10) + '</div></div>';
 }
 
+/* 數位表：四位一節，節和節中間畫粗線，0 標紅 */
+var BIG_PLACE = ['個', '十', '百', '千', '萬', '十萬', '百萬', '千萬', '億', '十億', '百億', '千億'];
+function bigChart(n) {
+  var s = String(n), L = s.length, head = '', body = '';
+  for (var i = 0; i < L; i++) {
+    var pos = L - 1 - i, edge = pos % 4 === 0 && pos > 0 ? ' nr-edge' : '';
+    head += '<div class="nr-h' + edge + '">' + BIG_PLACE[pos] + '</div>';
+    body += '<div class="nr-d' + (s[i] === '0' ? ' nr-zero' : '') + edge + '">' + s[i] + '</div>';
+  }
+  return '<div class="nr-scroll"><div class="nr-grid" style="grid-template-columns:repeat(' + L + ',auto)">' + head + body + '</div></div>';
+}
+/* 國字讀法切成一節一節：三億｜零五百萬｜四千零八 */
+function cnSections(cn) {
+  return cn.replace(/([兆億萬])(?!$)/g, '$1<span class="nr-cut">｜</span>');
+}
+var BIG_RULE = '四位一節（億、萬、個）；中間有 0 只讀一個「零」，每一節最後面的 0 不讀。';
+
 function explainHtml(q, reveal) {
   var t, o, L = [];
+  if (q.item === 'bigread') {
+    return bigChart(q.n) + '<div class="nr-tip">從左邊讀起，' + BIG_RULE + '</div>' +
+      (reveal ? numSpan(q.n) + ' 讀作 <b class="nr-ans">' + q.cn + '</b>' : '');
+  }
+  if (q.item === 'bigwrite') {
+    if (!reveal) return '<div class="nr-sec">' + cnSections(q.cn) + '</div>' +
+      '<div class="nr-tip">先找「億」「萬」切成一節一節。萬和個那幾節都要寫滿 4 位（千、百、十、個），沒唸到的位寫 0。</div>';
+    return '<div class="nr-sec">' + cnSections(q.cn) + '</div>' + bigChart(q.n) + q.cn + ' 寫作 ' + numSpan(q.n);
+  }
   if (q.item === 'write') {
     t = Math.floor(q.n / 10); o = q.n % 10;
     var tenWord = t === 1 ? '十' : CN_D[t] + '十', oneWord = o ? CN_D[o] : '';
@@ -645,11 +757,20 @@ var RV_INFO = {
   place:   { title: '📖 幾個十、幾個一', sub: '按 +1、−1、+10、−10 改變積木，看看數字怎麼變' },
   seq:     { title: '📖 數一數', sub: '選一種數法，百數表上會標出來' },
   chart:   { title: '📖 百數表', sub: '點一個數，看看它的左右上下：往右多 1、往左少 1、往下多 10、往上少 10' },
-  oddeven: { title: '📖 單數與雙數', sub: '紅色是單數、藍色是雙數；看個位就知道' }
+  oddeven: { title: '📖 單數與雙數', sub: '紅色是單數、藍色是雙數；看個位就知道' },
+  bigread:  { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' },
+  bigwrite: { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' }
 };
+
+function rvBigList() {
+  var seen = {}, list = [];
+  while (list.length < 8) { var n = bigNum(cfg.level); if (!seen[n]) { seen[n] = true; list.push(n); } }
+  RV.list = list; RV.sel = list[0];
+}
 
 function openReview() {
   RV.item = cfg.item; RV.sel = null;
+  if (RV.item === 'bigread' || RV.item === 'bigwrite') rvBigList();
   /* 程度剛好是數列的哪一種，就先標那一種 */
   RV.seq = cfg.item === 'seq' && cfg.level === 'by2' ? 'by2e' : cfg.item === 'seq' && cfg.level === 'by510' ? 'by5' : 'by1';
   document.getElementById('rv-title').textContent = RV_INFO[RV.item].title;
@@ -669,7 +790,16 @@ function rvChart(cls, label) {
 
 function renderReview() {
   var el = document.getElementById('rv-body'), h = '', it = RV.item;
-  if (it === 'write') {
+  if (it === 'bigread' || it === 'bigwrite') {
+    var b = RV.sel;
+    h += '<div class="rv-focus rv-big"><div class="big-col">' + bigChart(b) +
+      '<div class="nr-sec">' + cnSections(numToCn(b)) + '<button class="btn-say" data-say-cn="' + b + '">🔊</button></div>' +
+      '<div class="nr-tip">' + BIG_RULE + '</div></div></div>';
+    h += '<div class="rv-big-list">' + RV.list.map(function(n) {
+      return '<div class="rv-big-cell' + (n === b ? ' on' : '') + '" data-n="' + n + '"><span class="rv-cn-n">' + n + '</span>' +
+        '<span class="rv-cn-w">' + numToCn(n) + '</span></div>';
+    }).join('') + '<button class="rv-tab" data-more="1">🔄 換一批</button></div>';
+  } else if (it === 'write') {
     var s = RV.sel;
     h += '<div class="rv-focus">' + (s ? '<span class="rv-cn">' + cnNum(s) + '</span>' + pvTable(s) +
          '<span class="rv-eq"><span class="c-ten">' + Math.floor(s / 10) + ' 個十</span> 和 <span class="c-one">' + (s % 10) + ' 個一</span></span>'
@@ -739,9 +869,13 @@ document.getElementById('rv-body').addEventListener('pointerdown', function(e) {
   if ((x = t.closest('[data-seq]'))) { RV.seq = x.dataset.seq; renderReview(); return; }
   if ((x = t.closest('[data-d]'))) { RV.n = Math.max(0, Math.min(99, RV.n + parseInt(x.dataset.d, 10))); renderReview(); return; }
   if ((x = t.closest('[data-say]'))) { if (+x.dataset.say) sayCn(+x.dataset.say); return; }
-  if ((x = t.closest('[data-n]')) && (RV.item === 'write' || RV.item === 'chart')) {
+  if ((x = t.closest('[data-say-cn]'))) { sayText(numToCn(+x.dataset.sayCn)); return; }
+  if ((x = t.closest('[data-more]'))) { rvBigList(); renderReview(); return; }
+  if ((x = t.closest('[data-n]'))) {
+    var big = RV.item === 'bigread' || RV.item === 'bigwrite';
+    if (!big && RV.item !== 'write' && RV.item !== 'chart') return;
     RV.sel = +x.dataset.n; renderReview();
-    sayCn(RV.sel);
+    big ? sayText(numToCn(RV.sel)) : sayCn(RV.sel);
   }
 });
 
@@ -763,9 +897,11 @@ function backToHub() { flushPractice(); quApp.backToHub(); }
 window.addEventListener('pagehide', flushPractice);   // 直接關掉分頁也盡量存
 
 /* ══ 鍵盤與觸控 ══ */
-document.getElementById('keypad').addEventListener('click', function(e) {
-  var b = e.target.closest('.key');
-  if (b && !b.disabled) pressKey(b.dataset.k);
+['keypad', 'keypad-cn'].forEach(function(id) {
+  document.getElementById(id).addEventListener('click', function(e) {
+    var b = e.target.closest('.key');
+    if (b && !b.disabled) pressKey(b.dataset.k);
+  });
 });
 /* 點作答格（含百數表的藍色格子）切換要填哪一格；滑鼠、觸控共用 Pointer Events */
 document.getElementById('q-area').addEventListener('pointerdown', function(e) {
