@@ -56,17 +56,10 @@ var QU_APPS = [
   },
   {
     id: 'numsense', file: 'apps/learn/math/numsense/index.html',
-    icon: '🔢', name: '基礎數感', desc: '數字寫法・位值・大數讀寫',
+    icon: '🔢', name: '基礎數感', desc: '數的寫法・比大小・估一估・大數讀寫',
     type: 'learn', category: 'math', group: 'number',
     theme: 'theme-teal', badge: '基礎數感', badgeClass: 'green',
     progress: 'numsense', summarize: _quTotalCorrect
-  },
-  {
-    id: 'compare', file: 'apps/learn/math/compare/index.html',
-    icon: '⚖️', name: '比較趣', desc: '不用計算比大小・估一估',
-    type: 'learn', category: 'math', group: 'number',
-    theme: 'theme-blue', badge: '比較趣', badgeClass: 'green',
-    progress: 'compare', summarize: _quTotalCorrect
   },
   {
     id: 'addsub', file: 'apps/learn/math/addsub/index.html',
@@ -102,6 +95,13 @@ var QU_APPS = [
     type: 'learn', category: 'math', group: 'frac',
     theme: 'theme-orange', badge: '分數小數趣', badgeClass: 'orange',
     progress: null
+  },
+  {
+    id: 'compare', file: 'apps/learn/math/compare/index.html',
+    icon: '⚖️', name: '比較趣', desc: '不用算比大小・估一估（小數、分數）',
+    type: 'learn', category: 'math', group: 'frac',
+    theme: 'theme-blue', badge: '比較趣', badgeClass: 'green',
+    progress: 'compare', summarize: _quTotalCorrect
   },
   {
     id: 'clock', file: 'apps/learn/math/clock/index.html',

@@ -361,3 +361,36 @@ button { touch-action: manipulation; }
   .rv-big-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .big-col .big-num { font-size: 2.6rem; }
 }
+
+/* ══ 比大小、估一估（原本在比較趣） ══ */
+:root {
+  --ns-a:   #e67e22;   /* 數線上的第一個數／估一估的數 */
+  --ns-b:   #2e86de;   /* 數線上的第二個數 */
+  --ns-mid: #c0392b;   /* 估一估的中間點 */
+  --ns-key-lt: #fff3e6;  /* 位值表裡決定大小的那一位 */
+}
+.slot.cmp-box { min-width: 1.3em; color: var(--ns-ok); }
+.choice-sym .choice-btn { font-family: var(--num-font); font-size: 2.6rem; min-width: 110px; }
+.nl-svg { width: 100%; max-width: 620px; height: auto; display: block; margin: 6px auto; }
+.nl-axis, .nl-tick { stroke: var(--text); stroke-width: 2.5; }
+.nl-tick { stroke-width: 1.8; }
+.nl-num { font-family: var(--num-font); font-size: 20px; font-weight: 700; fill: var(--text); }
+.nl-lab { font-size: 22px; }
+.nl-a { fill: var(--ns-a); }
+.nl-bb { fill: var(--ns-b); }
+.nl-mid { fill: var(--ns-mid); font-size: 17px; }
+.nl-midline { stroke: var(--ns-mid); stroke-width: 3; stroke-dasharray: 5 4; }
+.nl-seg { fill: none; stroke-width: 3; }
+.nl-seg.nl-near { stroke: var(--ns-ok); stroke-width: 4; }
+.nl-seg.nl-far { stroke: var(--muted); }
+.nl-dist { font-family: var(--num-font); font-size: 19px; font-weight: 700; }
+.nl-dist.nl-near { fill: var(--ns-ok); }
+.nl-dist.nl-far { fill: var(--muted); }
+.pv-table { margin: 10px auto 0; border-collapse: collapse; font-family: var(--num-font); }
+.pv-table th, .pv-table td { border: 2px solid var(--border); background: var(--white); }
+.pv-table th { padding: 6px 16px; white-space: nowrap; font-family: 'Noto Sans TC', sans-serif; font-size: 1rem; font-weight: 900; color: var(--muted); }
+.pv-table td { width: 64px; height: 58px; text-align: center; font-size: 2.2rem; font-weight: 700; color: var(--text); }
+.pv-table .pv-key { background: var(--ns-key-lt); color: var(--ns-a); border-color: var(--ns-a); }
+.rv-rules { justify-content: flex-start; font-size: 1.2rem; font-weight: 800; line-height: 1.9; }
+.rv-rules b { color: var(--blue-dk); }
+.rv-ex .rv-ex-body { font-size: 1.15rem; font-weight: 800; line-height: 1.7; text-align: center; }

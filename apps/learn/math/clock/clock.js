@@ -455,7 +455,7 @@ function onWrong(q) {
     showFeedback(q.tries === 1 ? 'hint' : 'bad', head || (q.tries === 1 ? '💡 再想一想' : '看看解法，再試一次'), explainHtml(q, q.tries >= 2));
     if (q.slots) {
       setTimeout(function() {
-        if (curQ() !== q || q.done) return;
+        if (!round || curQ() !== q || q.done) return;
         q.mark = null; resetInput(q); renderArea();
       }, 900);
     }

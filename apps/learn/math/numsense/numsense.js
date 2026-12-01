@@ -6,6 +6,9 @@
  *   數的順序    一個一個往後數／倒著數／2 個 2 個數／5 個、10 個一數，數列填空
  *   百數表      看左右、看上下（多 10 少 10）、只看到一小塊的拼圖塊
  *   單數與雙數  20 以內看圓點兩兩配對、100 以內看個位
+ *   比大小      兩個數填 >、=、<（10 以內～一萬以內，原本在比較趣）
+ *   估一估      876 比較接近 800 還是 900（接近幾十～幾萬，原本在比較趣）
+ *   大數的讀法／寫法  千、萬、億、兆以內的數字 ↔ 國字（原本在換算趣）
  * 複習：每個項目的原始資料（10～99 國字對照、積木 ±1 ±10、數列標在百數表、百數表鄰居、單雙數表）
  * 練習：不限題數、不顯示答對數；一定要自己答對才能下一題；第一次錯給方法提示（不講答案），之後再錯公布解法但答案要自己填。
  * 測驗：每題一次機會，錯的下一輪重考，第一輪答對 9 題以上該程度標「測驗通過」。
@@ -47,6 +50,21 @@ var ITEMS = [
     { id: 'e20',  icon: '🔵', name: '20 以內（看圓點）', ex: '13 → 單數' },
     { id: 'e100', icon: '💯', name: '100 以內（看個位）', ex: '48 → 雙數' }
   ] },
+  { id: 'cmp', icon: '🆚', name: '比大小', ex: '47 □ 74', levels: [
+    { id: 'n10',    icon: '🖐️', name: '10 以內',   ex: '7 □ 4' },
+    { id: 'n20',    icon: '🔟', name: '20 以內',   ex: '15 □ 18' },
+    { id: 'n100',   icon: '💯', name: '100 以內',  ex: '47 □ 74' },
+    { id: 'n1000',  icon: '🧱', name: '1000 以內', ex: '352 □ 325' },
+    { id: 'n10000', icon: '🏙️', name: '一萬以內',  ex: '4087 □ 4870' },
+    MIX
+  ] },
+  { id: 'est', icon: '🎯', name: '估一估', ex: '876 → 800 或 900？', levels: [
+    { id: 'ten', icon: '🔟', name: '接近幾十', ex: '23 → 20 或 30' },
+    { id: 'hun', icon: '💯', name: '接近幾百', ex: '876 → 800 或 900' },
+    { id: 'tho', icon: '🧱', name: '接近幾千', ex: '3462 → 3000 或 4000' },
+    { id: 'wan', icon: '🏙️', name: '接近幾萬', ex: '46800 → 40000 或 50000' },
+    MIX
+  ] },
   { id: 'bigread',  icon: '🗣️', name: '大數的讀法', ex: '30508 → 三萬零五百零八', levels: bigLevels('read') },
   { id: 'bigwrite', icon: '🏗️', name: '大數的寫法', ex: '三萬零五百零八 → 30508', levels: bigLevels('write') }
 ];
@@ -85,7 +103,7 @@ function makeQuestion() {
   var it = itemOf(cfg.item), lv = cfg.level;
   if (lv === 'mix' && cfg.item !== 'write') lv = pick(it.levels.filter(function(l) { return l.id !== 'mix'; })).id;
   var q = { item: cfg.item, level: lv };
-  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, bigread: genBig, bigwrite: genBig })[cfg.item](q);
+  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, cmp: genCmp, est: genEst, bigread: genBig, bigwrite: genBig })[cfg.item](q);
   return q;
 }
 
@@ -172,6 +190,66 @@ function genOddEven(q) {
   q.n = q.level === 'e20' ? ri(1, 20) : ri(21, 99);
   q.choices = ['單數', '雙數'];
   q.answerIdx = q.n % 2 === 1 ? 0 : 1;
+}
+
+/* ── 比大小（原本在比較趣） ──
+   隨便抽兩個數，大部分題目位數不同、一眼就看得出來，練不到「同位數要從最高位比」。
+   所以兩位數以上會刻意出：數字對調（47／74，十位個位寫反的孩子最會錯）、
+   最高位相同只差在後面某一位（352／358），另外約 15% 出一樣的數練「=」 */
+var CMP_MAX = { n10: 10, n20: 20, n100: 100, n1000: 1000, n10000: 10000 };
+var CMP_SIGNS = ['>', '=', '<'];
+function genCmp(q) {
+  var max = CMP_MAX[q.level], lo = max === 10 ? 0 : 1;
+  var a = ri(lo, max), b, r = Math.random();
+  if (r < 0.15) b = a;
+  else {
+    for (var t = 0; t < 100; t++) {
+      if (max >= 100 && r < 0.45) b = swapDigits(a);
+      else if (max >= 20 && r < 0.75) b = changeLowDigit(a, max);
+      else if (max >= 100 && r < 0.88) b = ri(lo, Math.pow(10, String(a).length - 1) - 1);  /* 位數比較少的數 */
+      else b = ri(lo, max);
+      if (b !== null && b !== a && b >= lo && b <= max) break;
+      a = ri(lo, max); b = null;
+    }
+    if (b === null || b === a) b = a === max ? a - 1 : a + 1;
+    if (Math.random() < 0.5) { var tmp = a; a = b; b = tmp; }                             /* 大的不要老是在左邊 */
+  }
+  q.a = a; q.b = b; q.max = max;
+  q.choices = CMP_SIGNS;
+  q.answerIdx = a > b ? 0 : a === b ? 1 : 2;
+}
+/* 數字重新排列（不能變成 0 開頭）：47 → 74、352 → 325／532… */
+function swapDigits(n) {
+  var d = String(n).split('');
+  if (d.length < 2) return null;
+  for (var t = 0; t < 20; t++) {
+    var x = d.slice().sort(function() { return Math.random() - 0.5; });
+    if (x[0] !== '0' && x.join('') !== d.join('')) return parseInt(x.join(''), 10);
+  }
+  return null;
+}
+/* 最高位不變，換掉後面某一位的數字 */
+function changeLowDigit(n, max) {
+  var d = String(n).split('');
+  if (d.length < 2) return ri(Math.max(0, n - 3), Math.min(max, n + 3));
+  d[ri(1, d.length - 1)] = String(ri(0, 9));
+  return parseInt(d.join(''), 10);
+}
+function cmpFirstDiff(q) {
+  var sa = String(q.a), sb = String(q.b);
+  for (var i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return i;
+  return -1;
+}
+var PLACE_NAME = ['個', '十', '百', '千', '萬'];
+
+/* ── 估一估（原本在比較趣）：剛好在正中間的數（25、850）不出——那是四捨五入的規定，不是估算 ── */
+var EST_UNIT = { ten: [10, 2], hun: [100, 3], tho: [1000, 4], wan: [10000, 5] };   /* [單位, 位數] */
+function genEst(q) {
+  var u = EST_UNIT[q.level][0], dg = EST_UNIT[q.level][1], v;
+  do { v = ri(Math.pow(10, dg - 1), Math.pow(10, dg) - 1); } while (v % u === 0 || (v % u) * 2 === u);
+  q.n = v; q.lo = v - v % u; q.hi = q.lo + u; q.mid = q.lo + u / 2;
+  q.choices = [String(q.lo), String(q.hi)];
+  q.answerIdx = v < q.mid ? 0 : 1;
 }
 
 /* ── 大數的讀法／寫法 ── */
@@ -302,6 +380,8 @@ var Q_HINT = {
   seq: '□ 裡應該是多少？',
   chart: '百數表裡藍色的格子是多少？',
   oddeven: '這個數是單數還是雙數？',
+  cmp: '哪個數比較大？在□裡填 >、= 或 <',
+  est: '不用精確算，這個數比較接近哪一個？',
   bigread: '這個數怎麼讀？用國字鍵盤寫出讀法',
   bigwrite: '寫成數字'
 };
@@ -400,15 +480,23 @@ function renderArea() {
   } else if (q.item === 'bigwrite') {
     h = '<div class="big-col"><div class="cn-word cn-long">' + q.cn + '<button class="btn-say" onclick="sayText(curQ().cn)" title="再聽一次">🔊</button></div>' +
         '<div class="q-text">寫作 ' + slotHtml(0) + '</div></div>';
+  } else if (q.item === 'cmp') {
+    var box = '<span class="slot cmp-box' + (q.done ? ' right' : '') + '">' + (q.done ? q.choices[q.answerIdx] : '') + '</span>';
+    h = '<div class="big-col"><div class="expr">' + q.a + box + q.b + '</div>' + choiceRow(q) + '</div>';
+  } else if (q.item === 'est') {
+    h = '<div class="big-col"><div class="q-text"><span class="big-num">' + q.n + '</span> 比較接近</div>' + choiceRow(q) + '</div>';
   } else {
-    h = '<div class="big-num">' + q.n + '</div><div class="choice-row">' + q.choices.map(function(c, i) {
-      var cls = 'choice-btn';
-      if (q.done && i === q.answerIdx) cls += ' right';
-      else if (i === q.wrongIdx) cls += ' wrong';
-      return '<button class="' + cls + '"' + (q.done || i === q.wrongIdx ? ' disabled' : '') + ' onclick="choose(' + i + ')">' + c + '</button>';
-    }).join('') + '</div>';
+    h = '<div class="big-num">' + q.n + '</div>' + choiceRow(q);
   }
   area.innerHTML = h;
+}
+function choiceRow(q) {
+  return '<div class="choice-row' + (q.item === 'cmp' ? ' choice-sym' : '') + '">' + q.choices.map(function(c, i) {
+    var cls = 'choice-btn';
+    if (q.done && i === q.answerIdx) cls += ' right';
+    else if (i === q.wrongIdx) cls += ' wrong';
+    return '<button class="' + cls + '"' + (q.done || i === q.wrongIdx ? ' disabled' : '') + ' onclick="choose(' + i + ')">' + c + '</button>';
+  }).join('') + '</div>';
 }
 
 /* 國字唸給學生聽（不會唸國字也能作答） */
@@ -432,6 +520,8 @@ function sayText(text, onEnd) {
 /* 答對時唸的話：把正確答案用國字唸一遍，讓學生把數字和讀法連起來 */
 function cnCount(d) { return d === 2 ? '兩' : CN_D[d]; }
 function answerSpeech(q) {
+  if (q.item === 'cmp') return numToCn(q.a) + ['大於', '等於', '小於'][q.answerIdx] + numToCn(q.b);
+  if (q.item === 'est') return numToCn(q.n) + '比較接近' + numToCn(+q.choices[q.answerIdx]);
   if (q.choices) return cnNum(q.n) + '是' + q.choices[q.answerIdx];
   if (q.cn) return q.cn;
   if (q.item === 'seq' || q.item === 'chart') return cnNum(+q.slots[0].ans);
@@ -514,7 +604,7 @@ function onWrong(q) {
     var head = swapped ? '🔄 十位和個位寫反了！' : q.tries === 1 ? '💡 再想一想' : '看看解法，再把答案填進去';
     showFeedback(q.tries === 1 || swapped ? 'hint' : 'bad', head, explainHtml(q, q.tries >= 2));
     setTimeout(function() {
-      if (curQ() !== q || q.done) return;
+      if (!round || curQ() !== q || q.done) return;
       /* 大數的答案很長，留著讓學生用 ⌫ 改錯的地方就好 */
       q.mark = null; if (!q.cn) resetInput(q); renderArea();
     }, 900);
@@ -531,6 +621,7 @@ function onWrong(q) {
 }
 
 function answerText(q) {
+  if (q.item === 'cmp') return q.a + ' ' + q.choices[q.answerIdx] + ' ' + q.b;
   if (q.choices) return q.choices[q.answerIdx];
   if (q.item === 'bigread') return q.cn;
   if (q.item === 'place' && q.level === 'split') return q.slots[0].ans + ' 個十 和 ' + q.slots[1].ans + ' 個一';
@@ -617,10 +708,92 @@ function bigChart(n) {
 function cnSections(cn) {
   return cn.replace(/([兆億萬])(?!$)/g, '$1<span class="nr-cut">｜</span>');
 }
+/* 比大小的圖：20 以內畫數線，其他畫位值表、標出決定大小的那一位 */
+function cmpVisual(q) {
+  if (q.max <= 20) return cmpLineSvg(q);
+  var la = String(q.a).length, lb = String(q.b).length, n = Math.max(la, lb);
+  var diff = (la === lb && q.a !== q.b) ? n - 1 - cmpFirstDiff(q) : -1;   /* 決定大小的位（0＝個位） */
+  function row(v) {
+    var x = String(v), cells = '';
+    for (var p = n - 1; p >= 0; p--) cells += '<td class="' + (p === diff ? 'pv-key' : '') + '">' + (p < x.length ? x[x.length - 1 - p] : '') + '</td>';
+    return '<tr>' + cells + '</tr>';
+  }
+  var head = '';
+  for (var p = n - 1; p >= 0; p--) head += '<th class="' + (p === diff ? 'pv-key' : '') + '">' + PLACE_NAME[p] + '位</th>';
+  return '<table class="pv-table"><tr>' + head + '</tr>' + row(q.a) + row(q.b) + '</table>';
+}
+function cmpLineSvg(q) {
+  var max = q.max, L = 30, R = 570, Y = 50;
+  function x(v) { return L + (R - L) * v / max; }
+  var s = '<svg viewBox="0 0 600 96" class="nl-svg" role="img" aria-label="數線">' +
+    '<line x1="' + L + '" y1="' + Y + '" x2="' + R + '" y2="' + Y + '" class="nl-axis"/>';
+  for (var v = 0; v <= max; v++) {
+    s += '<line x1="' + x(v) + '" y1="' + (Y - 7) + '" x2="' + x(v) + '" y2="' + (Y + 7) + '" class="nl-tick"/>';
+    if (max <= 10 || v % 5 === 0) s += '<text x="' + x(v) + '" y="' + (Y + 30) + '" text-anchor="middle" class="nl-num">' + v + '</text>';
+  }
+  [[q.a, 'nl-a'], [q.b, 'nl-bb']].forEach(function(p) {
+    s += '<circle cx="' + x(p[0]) + '" cy="' + Y + '" r="9" class="' + p[1] + '"/>' +
+         '<text x="' + x(p[0]) + '" y="' + (Y - 16) + '" text-anchor="middle" class="nl-num nl-lab ' + p[1] + '">' + p[0] + '</text>';
+  });
+  return s + '</svg>';
+}
+/* 估一估的數線：兩端、中間點（虛線）、這個數，下面標出離兩端各差多少，近的那段用綠色 */
+function estLineSvg(q, reveal) {
+  var L = 50, R = 550, Y = 66, span = q.hi - q.lo;
+  function x(v) { return L + (R - L) * (v - q.lo) / span; }
+  var xv = x(q.n), xm = (L + R) / 2, nearLo = q.n < q.mid;
+  var s = '<svg viewBox="0 0 600 ' + (reveal ? 170 : 120) + '" class="nl-svg" role="img" aria-label="數線">' +
+    '<line x1="' + (L - 16) + '" y1="' + Y + '" x2="' + (R + 16) + '" y2="' + Y + '" class="nl-axis"/>';
+  for (var i = 0; i <= 10; i++) {
+    var tx = L + (R - L) * i / 10, h = (i === 0 || i === 10) ? 12 : 6;
+    s += '<line x1="' + tx + '" y1="' + (Y - h) + '" x2="' + tx + '" y2="' + (Y + h) + '" class="nl-tick"/>';
+  }
+  s += '<line x1="' + xm + '" y1="' + (Y - 16) + '" x2="' + xm + '" y2="' + (Y + 14) + '" class="nl-midline"/>' +
+       '<text x="' + L + '" y="' + (Y + 38) + '" text-anchor="middle" class="nl-num">' + q.lo + '</text>' +
+       '<text x="' + R + '" y="' + (Y + 38) + '" text-anchor="middle" class="nl-num">' + q.hi + '</text>' +
+       '<text x="' + xm + '" y="' + (Y + 38) + '" text-anchor="middle" class="nl-num nl-mid">' + q.mid + '</text>';
+  function seg(a, b, near, d) {
+    var cls = near ? 'nl-near' : 'nl-far', yy = Y + 58, tx = Math.min(R - 40, Math.max(L + 40, (a + b) / 2));
+    return '<path d="M' + a + ' ' + (yy - 8) + ' V' + yy + ' H' + b + ' V' + (yy - 8) + '" class="nl-seg ' + cls + '"/>' +
+           '<text x="' + tx + '" y="' + (yy + 28) + '" text-anchor="middle" class="nl-dist ' + cls + '">差 ' + d + '</text>';
+  }
+  if (reveal) s += seg(L, xv, nearLo, q.n - q.lo) + seg(xv, R, !nearLo, q.hi - q.n);
+  s += '<circle cx="' + xv + '" cy="' + Y + '" r="9" class="nl-a"/>' +
+       '<text x="' + Math.min(R, Math.max(L, xv)) + '" y="' + (Y - 28) + '" text-anchor="middle" class="nl-num nl-lab nl-a">' + q.n + '</text>';
+  return s + '</svg>';
+}
+
 var BIG_RULE = '四位一節（億、萬、個）；中間有 0 只讀一個「零」，每一節最後面的 0 不讀。';
 
 function explainHtml(q, reveal) {
   var t, o, L = [];
+  if (q.item === 'cmp') {
+    var big = Math.max(q.a, q.b), small = Math.min(q.a, q.b), la = String(q.a).length, lb = String(q.b).length;
+    if (!reveal) {
+      L.push(q.max <= 20 ? '在數線上找到這兩個數，越右邊的數越大。'
+        : la !== lb ? '先數一數兩個數各是幾位數，位數多的比較大。'
+        : '位數一樣，從最高位開始一位一位比，看第一個不一樣的位（黃色那一位）。');
+      L.push(cmpVisual(q));
+      return L.join('<br>');
+    }
+    if (q.a === q.b) L.push('兩個數一樣，所以填「=」。');
+    else if (q.max <= 20) L.push('在數線上，' + big + ' 在 ' + small + ' 的右邊，越右邊的數越大，所以 ' + big + ' 比較大。');
+    else if (la !== lb) L.push(q.a + ' 是' + CN_D[la] + '位數，' + q.b + ' 是' + CN_D[lb] + '位數，位數多的比較大，所以 ' + big + ' 比較大。');
+    else {
+      var sa = String(q.a), sb = String(q.b), i = cmpFirstDiff(q), out = '從最高位開始比：';
+      for (var k = 0; k < i; k++) out += PLACE_NAME[la - 1 - k] + '位都是 ' + sa[k] + '，';
+      L.push(out + PLACE_NAME[la - 1 - i] + '位 ' + Math.max(+sa[i], +sb[i]) + ' 比 ' + Math.min(+sa[i], +sb[i]) + ' 大，所以 ' + big + ' 比較大。');
+    }
+    if (q.a !== q.b) L.push(cmpVisual(q));
+    L.push('所以 ' + numSpan(q.a) + ' ' + q.choices[q.answerIdx] + ' ' + numSpan(q.b));
+    return L.join('<br>');
+  }
+  if (q.item === 'est') {
+    var ans = q.choices[q.answerIdx];
+    if (!reveal) return '兩個數的正中間是 ' + numSpan(q.mid) + '。' + numSpan(q.n) + ' 比 ' + numSpan(q.mid) + ' 大還是小？' + estLineSvg(q, false);
+    return '中間點是 ' + numSpan(q.mid) + '，' + numSpan(q.n) + ' 比 ' + numSpan(q.mid) + (q.n > q.mid ? ' 大' : ' 小') + '，所以比較接近 ' + numSpan(ans) + '。' +
+      estLineSvg(q, true) + numSpan(q.n) + ' 離 ' + q.lo + ' 差 ' + (q.n - q.lo) + '，離 ' + q.hi + ' 差 ' + (q.hi - q.n) + '，離 ' + ans + ' 比較近。';
+  }
   if (q.item === 'bigread') {
     return bigChart(q.n) + '<div class="nr-tip">從左邊讀起，' + BIG_RULE + '</div>' +
       (reveal ? numSpan(q.n) + ' 讀作 <b class="nr-ans">' + q.cn + '</b>' : '');
@@ -758,10 +931,19 @@ var RV_INFO = {
   seq:     { title: '📖 數一數', sub: '選一種數法，百數表上會標出來' },
   chart:   { title: '📖 百數表', sub: '點一個數，看看它的左右上下：往右多 1、往左少 1、往下多 10、往上少 10' },
   oddeven: { title: '📖 單數與雙數', sub: '紅色是單數、藍色是雙數；看個位就知道' },
+  cmp: { title: '📖 比大小的方法', sub: '按「換一題」看不同的例子' },
+  est: { title: '📖 估一估', sub: '先找正中間的數，比中間大就接近大的，比中間小就接近小的' },
   bigread:  { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' },
   bigwrite: { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' }
 };
 
+/* 比大小、估一估的複習：拿目前程度出一題當例子，直接看完整解法 */
+function rvExample() {
+  var lv = cfg.level === 'mix' ? pick(itemOf(cfg.item).levels.filter(function(l) { return l.id !== 'mix'; })).id : cfg.level;
+  var q = { item: cfg.item, level: lv };
+  (cfg.item === 'cmp' ? genCmp : genEst)(q);
+  RV.ex = q;
+}
 function rvBigList() {
   var seen = {}, list = [];
   while (list.length < 8) { var n = bigNum(cfg.level); if (!seen[n]) { seen[n] = true; list.push(n); } }
@@ -771,6 +953,7 @@ function rvBigList() {
 function openReview() {
   RV.item = cfg.item; RV.sel = null;
   if (RV.item === 'bigread' || RV.item === 'bigwrite') rvBigList();
+  if (RV.item === 'cmp' || RV.item === 'est') rvExample();
   /* 程度剛好是數列的哪一種，就先標那一種 */
   RV.seq = cfg.item === 'seq' && cfg.level === 'by2' ? 'by2e' : cfg.item === 'seq' && cfg.level === 'by510' ? 'by5' : 'by1';
   document.getElementById('rv-title').textContent = RV_INFO[RV.item].title;
@@ -790,7 +973,17 @@ function rvChart(cls, label) {
 
 function renderReview() {
   var el = document.getElementById('rv-body'), h = '', it = RV.item;
-  if (it === 'bigread' || it === 'bigwrite') {
+  if (it === 'cmp' || it === 'est') {
+    var ex = RV.ex;
+    h += '<div class="rv-focus rv-rules">' + (it === 'cmp'
+      ? '<ol><li>位數不一樣：<b>位數多的比較大</b>（1000 &gt; 999）</li><li>位數一樣：<b>從最高位開始比</b>，第一個不一樣的位，數字大的那個數比較大</li><li>每一位都一樣：兩個數相等</li></ol>'
+      : '<ol><li>找出兩邊的數（例：876 在 800 和 900 中間）</li><li>找出<b>正中間的數</b>（850）</li><li>比中間大 → 接近大的；比中間小 → 接近小的</li></ol>') + '</div>';
+    h += '<div class="rv-focus rv-ex"><div class="big-col">' +
+      (it === 'cmp' ? '<div class="expr">' + ex.a + '<span class="slot cmp-box right">' + ex.choices[ex.answerIdx] + '</span>' + ex.b + '</div>'
+                    : '<div class="q-text"><span class="big-num">' + ex.n + '</span> 比較接近 <b>' + ex.choices[ex.answerIdx] + '</b></div>') +
+      '<div class="rv-ex-body">' + explainHtml(ex, true) + '</div></div></div>' +
+      '<button class="rv-tab" data-more="1">🔄 換一題</button>';
+  } else if (it === 'bigread' || it === 'bigwrite') {
     var b = RV.sel;
     h += '<div class="rv-focus rv-big"><div class="big-col">' + bigChart(b) +
       '<div class="nr-sec">' + cnSections(numToCn(b)) + '<button class="btn-say" data-say-cn="' + b + '">🔊</button></div>' +
@@ -870,7 +1063,7 @@ document.getElementById('rv-body').addEventListener('pointerdown', function(e) {
   if ((x = t.closest('[data-d]'))) { RV.n = Math.max(0, Math.min(99, RV.n + parseInt(x.dataset.d, 10))); renderReview(); return; }
   if ((x = t.closest('[data-say]'))) { if (+x.dataset.say) sayCn(+x.dataset.say); return; }
   if ((x = t.closest('[data-say-cn]'))) { sayText(numToCn(+x.dataset.sayCn)); return; }
-  if ((x = t.closest('[data-more]'))) { rvBigList(); renderReview(); return; }
+  if ((x = t.closest('[data-more]'))) { RV.item === 'cmp' || RV.item === 'est' ? rvExample() : rvBigList(); renderReview(); return; }
   if ((x = t.closest('[data-n]'))) {
     var big = RV.item === 'bigread' || RV.item === 'bigwrite';
     if (!big && RV.item !== 'write' && RV.item !== 'chart') return;
@@ -916,8 +1109,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
   if (q.choices) {
-    if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); choose(0); }
-    else if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); choose(1); }
+    var ci = q.item === 'cmp' ? CMP_SIGNS.indexOf(e.key) : -1;
+    if (ci < 0 && /^[1-3]$/.test(e.key)) ci = +e.key - 1;
+    if (ci < 0 && q.choices.length === 2) ci = e.key === 'ArrowLeft' ? 0 : e.key === 'ArrowRight' ? 1 : -1;
+    if (ci >= 0 && ci < q.choices.length) { e.preventDefault(); choose(ci); }
     return;
   }
   if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); }

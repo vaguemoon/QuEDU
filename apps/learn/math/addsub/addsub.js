@@ -545,7 +545,7 @@ function submit() {
     else showFeedback('bad', '看看解法，再把答案填進去', explainHtml(q, true));
     /* 紅色留一下讓學生看到哪裡錯，再清掉重寫 */
     setTimeout(function() {
-      if (curQ() !== q || q.done) return;
+      if (!round || curQ() !== q || q.done) return;
       q.mark = null; resetInput(q); renderInput();
     }, 900);
     return;
