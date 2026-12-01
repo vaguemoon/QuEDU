@@ -99,6 +99,10 @@ body{font-family:'Nunito','Noto Sans TC',sans-serif;background:var(--bg);color:v
 .subjects-groups{display:flex;flex-direction:column}
 .hub-subject-group{margin-bottom:20px}
 .hub-group-title{font-size:.78rem;font-weight:900;color:var(--muted);letter-spacing:1px;margin-bottom:10px}
+/* 分組底下的小組（數學：認識數／計算⋯）：小組橫向並排，小組內的卡片排成一排 */
+.hub-subgroups{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
+.hub-subgroup-title{font-size:.85rem;font-weight:900;color:var(--muted);margin:0 0 8px 4px}
+.hub-subgroup .subjects-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(150px,190px)}
 /* 每個分類內部：卡片固定寬度、不拉伸，同一分類的 App 數量不多時就是一整排 */
 .subjects-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 220px));justify-content:flex-start;gap:13px}
 .subject-card{background:var(--white);border-radius:20px;padding:20px 14px 18px;box-shadow:0 4px 18px rgba(44,100,160,.1);display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:all .18s;border:2.5px solid transparent;text-align:center}

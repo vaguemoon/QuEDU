@@ -133,10 +133,20 @@ function renderHub() {
   learnGrid.innerHTML = groups.map(function(g) {
     var subs = learnSubjects.filter(function(s) { return s.category === g.key; });
     if (!subs.length) return '';
+    var inner, subGroups = QU_APP_GROUPS[g.key];
+    if (subGroups) {
+      // 有小組的分組（數學）：小組橫向並排、放不下才換行
+      inner = '<div class="hub-subgroups">' + subGroups.map(function(sg) {
+        var ss = subs.filter(function(s) { return s.group === sg.key; });
+        if (!ss.length) return '';
+        return '<div class="hub-subgroup"><div class="hub-subgroup-title">' + sg.label + '</div>' +
+          '<div class="subjects-grid">' + _renderSubjectCards(ss) + '</div></div>';
+      }).join('') + '</div>';
+    } else {
+      inner = '<div class="subjects-grid">' + _renderSubjectCards(subs) + '</div>';
+    }
     return '<div class="hub-subject-group">' +
-      '<div class="hub-group-title">' + g.label + '</div>' +
-      '<div class="subjects-grid">' +
-      _renderSubjectCards(subs) + '</div></div>';
+      '<div class="hub-group-title">' + g.label + '</div>' + inner + '</div>';
   }).join('');
 
   var quizGrid = document.getElementById('quiz-grid');

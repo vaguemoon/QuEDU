@@ -12,6 +12,7 @@
  *   icon/name/desc/theme/badge/badgeClass   Hub 卡片外觀
  *   type        'learn'（學習區）| 'quiz'（測驗區）
  *   category    學習區的分組：'chinese' | 'english' | 'math' | 'special'
+ *   group       分組底下的小組（目前只有數學有），值是 QU_APP_GROUPS[category] 的 key；同一小組照這份清單的順序排
  *   studentMode true = 需要班級（網址帶 classIds）
  *   msg         postMessage 的前綴，預設等於 id（子 App 送 `{msg}-back-to-hub`、`{msg}-logout`）
  *   backMsg     返回訊息不是 `{msg}-back-to-hub` 時才填
@@ -30,6 +31,17 @@ function _quTotalCorrect(d) {
   return c ? { sub: '累計答對 ' + c + ' 題', score: c + ' 題' } : null;
 }
 
+/* 學習區分組底下的小組：數學依課綱主題分，組內由淺到深 */
+var QU_APP_GROUPS = {
+  math: [
+    { key: 'number',  label: '認識數' },
+    { key: 'calc',    label: '計算' },
+    { key: 'frac',    label: '分數與小數' },
+    { key: 'measure', label: '量與實測' },
+    { key: 'shape',   label: '圖形' }
+  ]
+};
+
 var QU_APPS = [
   {
     id: 'chinese', file: 'apps/learn/lang/chinese/index.html',
@@ -45,72 +57,72 @@ var QU_APPS = [
   {
     id: 'numsense', file: 'apps/learn/math/numsense/index.html',
     icon: '🔢', name: '基礎數感', desc: '數字寫法・位值・數的順序',
-    type: 'learn', category: 'math',
+    type: 'learn', category: 'math', group: 'number',
     theme: 'theme-teal', badge: '基礎數感', badgeClass: 'green',
     progress: 'numsense', summarize: _quTotalCorrect
   },
   {
-    id: 'convert', file: 'apps/learn/math/convert/index.html',
-    icon: '↔', name: '換算趣', desc: '各種單位換算',
-    type: 'learn', category: 'math',
-    theme: 'theme-green', badge: '換算LV1', badgeClass: 'green',
-    progress: 'convert', summarize: _quTotalCorrect
+    id: 'compare', file: 'apps/learn/math/compare/index.html',
+    icon: '⚖️', name: '比較趣', desc: '不用計算比大小・估一估',
+    type: 'learn', category: 'math', group: 'number',
+    theme: 'theme-blue', badge: '比較趣', badgeClass: 'green',
+    progress: 'compare', summarize: _quTotalCorrect
+  },
+  {
+    id: 'addsub', file: 'apps/learn/math/addsub/index.html',
+    icon: '➕', name: '加減趣', desc: '加法、減法計算練習',
+    type: 'learn', category: 'math', group: 'calc',
+    theme: 'theme-orange', badge: '加減趣', badgeClass: 'green',
+    progress: 'addsub', summarize: _quTotalCorrect
+  },
+  {
+    id: 'multiply', file: 'apps/learn/math/multiply/index.html',
+    icon: '✖️', name: '乘法趣', desc: '九九乘法・直式乘法',
+    type: 'learn', category: 'math', group: 'calc',
+    theme: 'theme-orange', badge: '乘法LV1', badgeClass: 'green',
+    progress: 'multiply', summarize: _quTotalCorrect
+  },
+  {
+    id: 'divide', file: 'apps/learn/math/divide/index.html',
+    icon: '÷', name: '除法趣', desc: '直式除法・試商練習',
+    type: 'learn', category: 'math', group: 'calc',
+    theme: 'theme-purple', badge: '除法趣', badgeClass: 'blue',
+    progress: 'divide', summarize: _quTotalCorrect
   },
   {
     id: 'transpose', file: 'apps/learn/math/transpose/index.html',
     icon: '↔', name: '移項趣', desc: '方程式移項練習',
-    type: 'learn', category: 'math',
+    type: 'learn', category: 'math', group: 'calc',
     theme: 'theme-green', badge: '移項趣', badgeClass: 'green',
     progress: null
   },
   {
     id: 'fractions', file: 'apps/learn/math/Fractions/index.html',
-    icon: '➗', name: '分數趣', desc: '擴分、約分、通分與加減乘',
-    type: 'learn', category: 'math',
+    icon: '🍕', name: '分數趣', desc: '擴分、約分、通分與加減乘',
+    type: 'learn', category: 'math', group: 'frac',
     theme: 'theme-orange', badge: '分數趣', badgeClass: 'orange',
     progress: null
   },
   {
-    id: 'geometry', file: 'apps/learn/math/geometry/index.html',
-    icon: '📐', name: '幾何趣', desc: '角與三角形・面積與體積',
-    type: 'learn', category: 'math',
-    theme: 'theme-teal', badge: '幾何趣', badgeClass: 'green',
-    progress: null
-  },
-  {
-    id: 'multiply', file: 'apps/learn/math/multiply/index.html',
-    icon: '✖️', name: '乘法趣', desc: '九九乘法・直式乘法',
-    type: 'learn', category: 'math',
-    theme: 'theme-orange', badge: '乘法LV1', badgeClass: 'green',
-    progress: 'multiply', summarize: _quTotalCorrect
-  },
-  {
-    id: 'addsub', file: 'apps/learn/math/addsub/index.html',
-    icon: '➕', name: '加減趣', desc: '加法、減法計算練習',
-    type: 'learn', category: 'math',
-    theme: 'theme-orange', badge: '加減趣', badgeClass: 'green',
-    progress: 'addsub', summarize: _quTotalCorrect
-  },
-  {
-    id: 'divide', file: 'apps/learn/math/divide/index.html',
-    icon: '÷', name: '除法趣', desc: '直式除法・試商練習',
-    type: 'learn', category: 'math',
-    theme: 'theme-purple', badge: '除法趣', badgeClass: 'blue',
-    progress: 'divide', summarize: _quTotalCorrect
-  },
-  {
-    id: 'compare', file: 'apps/learn/math/compare/index.html',
-    icon: '⚖️', name: '比較趣', desc: '不用計算比大小・估一估',
-    type: 'learn', category: 'math',
-    theme: 'theme-blue', badge: '比較趣', badgeClass: 'green',
-    progress: 'compare', summarize: _quTotalCorrect
-  },
-  {
     id: 'clock', file: 'apps/learn/math/clock/index.html',
     icon: '🕐', name: '時間趣', desc: '看時鐘・撥時鐘',
-    type: 'learn', category: 'math',
+    type: 'learn', category: 'math', group: 'measure',
     theme: 'theme-pink', badge: '時間趣', badgeClass: 'green',
     progress: 'clock', summarize: _quTotalCorrect
+  },
+  {
+    id: 'convert', file: 'apps/learn/math/convert/index.html',
+    icon: '📏', name: '換算趣', desc: '各種單位換算',
+    type: 'learn', category: 'math', group: 'measure',
+    theme: 'theme-green', badge: '換算LV1', badgeClass: 'green',
+    progress: 'convert', summarize: _quTotalCorrect
+  },
+  {
+    id: 'geometry', file: 'apps/learn/math/geometry/index.html',
+    icon: '📐', name: '幾何趣', desc: '角與三角形・面積與體積',
+    type: 'learn', category: 'math', group: 'shape',
+    theme: 'theme-teal', badge: '幾何趣', badgeClass: 'green',
+    progress: null
   },
   {
     id: 'exam-reader', file: 'apps/quiz/word-to-reader/index.html',
