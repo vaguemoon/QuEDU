@@ -14,7 +14,7 @@
  * 練習：一定要自己寫對才能下一題；同一行第一次錯給方法提示，再錯給那一行的寫法（還是要自己寫）。
  * 測驗：每題一次機會，錯的公布解法、下一輪重考，第一輪答對九成以上該程度標「測驗通過」。
  * 進度存 students/{id}/progress/combine（totalCorrect、status.{item_level}）。
- * 依賴：shared.js（quApp、sfxCorrect、sfxWrong、sfxCelebrate、showToast、escHtml、pickBestZhVoice）
+ * 依賴：shared.js（quApp、sfxCorrect、sfxWrong、sfxCelebrate、showToast、escHtml）；答案不唸出來
  */
 'use strict';
 
@@ -499,12 +499,8 @@ function onRight(q) {
   setKeypad(false);
   var R = ROf(q.sts[q.cur]);
   showFeedback('ok', first ? '⭕ 答對了！' : '⭕ 這次對了！', '<span class="fx">' + fmtToks(q.lines[q.lines.length - 1].toks) + ' = ' + R + '</span>');
-  /* 唸完才換題（至少停 1.5 秒讓孩子看一下整題）；有些平板 onend 不會觸發，最多等 5 秒 */
-  var spoke = false, waited = false, gone = false;
-  function go() { if (gone || !spoke || !waited) return; gone = true; if (round && curQ() === q) nextQuestion(); }
-  setTimeout(function() { waited = true; go(); }, 1500);
-  setTimeout(function() { spoke = waited = true; go(); }, 5000);
-  setTimeout(function() { sayText('答案是 ' + R + ' ' + q.unit, function() { spoke = true; go(); }); }, 350);
+  /* 答案不唸出來（使用者 2026-12-02 指示）；停 1.5 秒讓孩子看一下整題再換題 */
+  setTimeout(function() { if (round && curQ() === q) nextQuestion(); }, 1500);
 }
 
 function nextQuestion() {
@@ -639,22 +635,6 @@ function renderReview() {
 document.getElementById('rv-body').addEventListener('click', function(e) {
   if (e.target.closest('[data-more]')) { RV = makeQuestion('steps'); renderReview(); }
 });
-
-/* ══ 語音 ══ */
-var _zhVoice = null;
-function sayText(text, onEnd) {
-  try {
-    if (!window.speechSynthesis) throw 0;
-    if (!_zhVoice) _zhVoice = pickBestZhVoice(speechSynthesis.getVoices());
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-TW'; u.rate = 0.85;
-    if (_zhVoice) u.voice = _zhVoice;
-    if (onEnd) u.onend = u.onerror = onEnd;
-    speechSynthesis.speak(u);
-  } catch (e) { if (onEnd) onEnd(); }
-}
-try { if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function() { _zhVoice = pickBestZhVoice(speechSynthesis.getVoices()); }; } catch (e) {}
 
 /* ══ 紀錄：students/{id}/progress/combine（讀寫走 shared.js 的 quApp） ══ */
 function saveProgress(correct, answered, key, st) {
