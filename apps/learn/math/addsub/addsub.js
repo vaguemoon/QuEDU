@@ -182,6 +182,26 @@ function shopSpeak(text) {
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+/* 3D 客人的台詞一律同時出對話框和唸出來（學生要求所有台詞都有聲音） */
+function custSay(text, mood) { Shop3D.say(text, mood); shopSpeak(text); }
+
+/* 客人等太久會抱怨：學生 SHOP_IDLE_MS 沒有動作（點商品、點錢、按找好了）就說一句，越等越生氣。
+   抱怨的次數每位客人重算；有動作只會重新計時，不會把客人的脾氣歸零 */
+var SHOP_IDLE_MS = 20000;
+var SHOP_COMPLAIN = [['還要等多久啊？'], ['快一點好不好？我在趕時間！', 'angry'], ['我等好久了耶！到底好了沒？', 'angry']];
+var shopIdle = { t: null, n: 0 };
+function shopIdleReset(q) {
+  clearTimeout(shopIdle.t);
+  if (!q) return;
+  shopIdle.t = setTimeout(function tick() {
+    if (!round || curQ() !== q || q.done || (q.phase !== 'scan' && q.phase !== 'input') ||
+        !document.getElementById('page-game').classList.contains('active')) return;
+    if (q.phase === 'scan' && q.scanned.indexOf('busy') >= 0) { shopIdle.t = setTimeout(tick, SHOP_IDLE_MS); return; }
+    var c = SHOP_COMPLAIN[shopIdle.n++];
+    custSay(c[0], c[1]);
+    if (shopIdle.n < SHOP_COMPLAIN.length) shopIdle.t = setTimeout(tick, SHOP_IDLE_MS);
+  }, SHOP_IDLE_MS);
+}
 
 function makeQuestion() {
   var fmt = cfg.fmt;
@@ -242,7 +262,7 @@ function showPage(name) {
   quScrollTop();   // shared/scroll-top.js：iPad 上連主頁外層一起捲回最上面
 }
 
-function goHome() { round = null; if (shop3d) Shop3D.reset(); renderPickers(); showPage('home'); }
+function goHome() { round = null; shopIdleReset(null); if (shop3d) Shop3D.reset(); renderPickers(); showPage('home'); }
 
 /* ══ 一輪 ══ */
 /* 小超市第一次開始時才載入 three.js；載不到或不支援 WebGL 就用 2D 版 */
@@ -305,7 +325,8 @@ function shop3dArrive(q) {
   Shop3D.arrive(q).then(function() {
     if (curQ() !== q) return;
     q.phase = 'scan';
-    Shop3D.say('你好，我要結帳！');
+    custSay('你好，我要結帳！');
+    shopIdle.n = 0; shopIdleReset(q);
     Shop3D.enableTap({ item: true });
     renderInput();
   });
@@ -318,11 +339,12 @@ function shopPay(q) {
     if (curQ() !== q) return;
     q.paidShown = true; shopScreen(q);
     var line = '給你 ' + q.paid + ' 元。';
-    Shop3D.say(line); shopSpeak(line);
+    custSay(line);
     return Shop3D.openDrawer();
   }).then(function() {
     if (curQ() !== q) return;
     q.phase = 'input'; q.busy = false;
+    shopIdleReset(q);
     Shop3D.enableTap({ slot: true, tray: true, ok: true }); Shop3D.okEnabled(true);
     renderInput();
   });
@@ -339,6 +361,7 @@ function shopScreen(q) {
 Shop3D.onTap = function(t) {
   if (!round || !shop3d) return;
   var q = curQ();
+  if (!q.done) shopIdleReset(q);
   if (t.kind === 'item' && q.phase === 'scan' && !q.scanned[t.i]) {
     q.scanned[t.i] = 'busy';
     Shop3D.scan(t.i).then(function() {
@@ -582,7 +605,7 @@ function shopGuide(q) {
 function submitCoins(q) {
   var sum = inp.coins.reduce(function(a, b) { return a + b; }, 0);
   if (!inp.coins.length) {
-    if (shop3d) Shop3D.say('還沒有找錢給我喔！'); else showToast('點下面的錢，拿給客人');
+    if (shop3d) custSay('還沒有找錢給我喔！'); else showToast('點下面的錢，拿給客人');
     return;
   }
   q.tries++;
@@ -590,7 +613,7 @@ function submitCoins(q) {
   try { sfxWrong(); } catch (e) {}
   if (!q.miss) { q.miss = true; if (round.mode === 'exam') round.failed.push(q); }
   var msg = '找錯了！應該找我 ' + q.change + ' 元，你' + (sum > q.change ? '多給了 ' + (sum - q.change) : '少給了 ' + (q.change - sum)) + ' 元。';
-  if (shop3d) { Shop3D.say(msg, 'angry'); shopSpeak(msg); shopGuide(q); return; }
+  if (shop3d) { custSay(msg, 'angry'); shopGuide(q); return; }
   q.mark = 'wrong';
   renderInput();
   showFeedback('bad', '😠 客人生氣了', msg + '<br>' + explainHtml(q, true));
@@ -606,7 +629,8 @@ function shopDone(q) {
   if (shop3d) {
     /* 零錢交給客人、客人揮手離開，再換下一位 */
     Shop3D.enableTap({}); Shop3D.okEnabled(false); Shop3D.pointAt(null); shopScreen(q);
-    Shop3D.say(line, q.miss ? 'normal' : 'happy'); shopSpeak(line);
+    shopIdleReset(null);
+    custSay(line, q.miss ? 'normal' : 'happy');
     Shop3D.leave().then(function() { if (round && curQ() === q) nextQuestion(); });
     return;
   }
