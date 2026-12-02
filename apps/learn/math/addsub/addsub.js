@@ -175,7 +175,8 @@ function genShop(level, opId) {
 function shopSpeak(text) {
   try {
     if (!window.speechSynthesis) return;
-    speechSynthesis.cancel();
+    /* iPad：沒在唸的時候也先 cancel()，緊接著的 speak() 常常會被吞掉沒有聲音，所以只在真的有句子在唸時才 cancel */
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text), v = pickBestZhVoice(speechSynthesis.getVoices());
     u.lang = 'zh-TW'; u.rate = 0.9;
     if (v) u.voice = v;

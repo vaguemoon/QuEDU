@@ -270,9 +270,17 @@ function _getAC() {
   return _AC;
 }
 
-// iOS 需要在使用者手勢中解鎖並 resume() AudioContext，才能確保之後排程的音效真的會播放
+// iOS 需要在使用者手勢中解鎖並 resume() AudioContext，才能確保之後排程的音效真的會播放。
+// 語音（speechSynthesis）也一樣：iPad 上第一次 speak() 一定要在手勢裡，否則之後從計時器、動畫結束
+// 才唸的句子（例如小超市客人走到櫃台才打招呼）全部無聲；所以第一次點畫面時先唸一個靜音的空白解鎖。
+var _speechUnlocked = false;
+function _unlockSpeech() {
+  if (_speechUnlocked || !window.speechSynthesis) return;
+  _speechUnlocked = true;
+  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
+}
 (function() {
-  function unlock() { _getAC(); }
+  function unlock() { _getAC(); _unlockSpeech(); }
   document.addEventListener('touchstart', unlock, { once: true });
   document.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('click',      unlock, { once: true });

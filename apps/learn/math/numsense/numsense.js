@@ -508,7 +508,7 @@ function sayText(text, onEnd) {
   try {
     if (!window.speechSynthesis) throw 0;
     if (!_zhVoice) _zhVoice = pickBestZhVoice(speechSynthesis.getVoices());
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // 沒在唸也 cancel，iPad 上緊接的 speak() 會沒聲音
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-TW'; u.rate = 0.85;
     if (_zhVoice) u.voice = _zhVoice;
