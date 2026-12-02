@@ -90,6 +90,13 @@ var QU_APPS = [
     progress: null
   },
   {
+    id: 'combine', file: 'apps/learn/math/combine/index.html',
+    icon: '🔗', name: '併式趣', desc: '先算、再算・合併成一個算式',
+    type: 'learn', category: 'math', group: 'calc',
+    theme: 'theme-blue', badge: '併式趣', badgeClass: 'blue',
+    progress: 'combine', summarize: _quTotalCorrect
+  },
+  {
     id: 'fractions', file: 'apps/learn/math/Fractions/index.html',
     icon: '🍕', name: '分數小數趣', desc: '分數・小數・百分率',
     type: 'learn', category: 'math', group: 'frac',
