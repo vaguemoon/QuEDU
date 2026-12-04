@@ -2,7 +2,8 @@
  *
  * 範圍（LEVELS）：湊十 → 10 以內 → 20 以內不進退位／進退位 → 二位數不進退位／進退位 → 三位數
  * 題型（FORMATS）：橫式、填空（求加數／被加數…）、直式（逐位填答，上方小格可寫進位借位）、連加連減、
- *                  小超市（算總價→算找零→點錢幣找零，錢幣圖借用換算趣 assets）
+ *                  小超市（算總價→算找零→點錢幣找零，錢幣圖借用換算趣 assets）、
+ *                  小超市・拿錢（收銀機直接顯示找零，只練拿對的錢）
  * 練習：答錯第一次給方法提示（不講答案）、再錯才公布解法；測驗：每題一次機會，錯的下一輪再考，
  *       第一輪答對 9 題以上該範圍標「測驗通過」。進度存 students/{id}/progress/addsub。
  * 提示依數字大小自動切換：20 以內用十格框圓點（進退位加上湊十法／拆十法），二位數以上用直式逐位說明。
@@ -20,20 +21,23 @@ var OPS = [
 ];
 var LEVELS = [
   { id: 'ten',  icon: '🔟', name: '湊十',            ex: '7 + □ = 10', fmts: ['fill'] },
-  { id: 'w10',  icon: '🍎', name: '10 以內',         ex: '6 + 3、9 − 4', fmts: ['h', 'fill', 'chain', 'shop'] },
-  { id: 'w20n', icon: '🍊', name: '20 以內・不進退位', ex: '12 + 5、18 − 6', fmts: ['h', 'fill', 'v', 'chain', 'shop'] },
-  { id: 'w20c', icon: '🍇', name: '20 以內・進退位',   ex: '8 + 7、15 − 9', fmts: ['h', 'fill', 'v', 'chain', 'shop'] },
-  { id: 'd2n',  icon: '🧱', name: '二位數・不進退位',  ex: '34 + 25、68 − 23', fmts: ['h', 'fill', 'v', 'shop'] },
-  { id: 'd2c',  icon: '🏗️', name: '二位數・進退位',    ex: '47 + 38、62 − 27', fmts: ['h', 'fill', 'v', 'shop'] },
-  { id: 'd3',   icon: '🏰', name: '三位數',           ex: '356 + 278', fmts: ['h', 'fill', 'v', 'shop'] }
+  { id: 'w10',  icon: '🍎', name: '10 以內',         ex: '6 + 3、9 − 4', fmts: ['h', 'fill', 'chain', 'shop', 'cash'] },
+  { id: 'w20n', icon: '🍊', name: '20 以內・不進退位', ex: '12 + 5、18 − 6', fmts: ['h', 'fill', 'v', 'chain', 'shop', 'cash'] },
+  { id: 'w20c', icon: '🍇', name: '20 以內・進退位',   ex: '8 + 7、15 − 9', fmts: ['h', 'fill', 'v', 'chain', 'shop', 'cash'] },
+  { id: 'd2n',  icon: '🧱', name: '二位數・不進退位',  ex: '34 + 25、68 − 23', fmts: ['h', 'fill', 'v', 'shop', 'cash'] },
+  { id: 'd2c',  icon: '🏗️', name: '二位數・進退位',    ex: '47 + 38、62 − 27', fmts: ['h', 'fill', 'v', 'shop', 'cash'] },
+  { id: 'd3',   icon: '🏰', name: '三位數',           ex: '356 + 278', fmts: ['h', 'fill', 'v', 'shop', 'cash'] }
 ];
 var FORMATS = [
   { id: 'h',     icon: '➡️', name: '橫式',     ex: '8 + 7 = □' },
   { id: 'fill',  icon: '🔲', name: '填空',     ex: '□ + 4 = 9' },
   { id: 'v',     icon: '⬇️', name: '直式',     ex: '一位一位算' },
   { id: 'chain', icon: '🔗', name: '連加連減', ex: '3 + 4 + 2' },
-  { id: 'shop',  icon: '🛒', name: '小超市',   ex: '看收銀機找零錢' }
+  { id: 'shop',  icon: '🛒', name: '小超市',   ex: '看收銀機找零錢' },
+  { id: 'cash',  icon: '💰', name: '小超市・拿錢', ex: '收銀機算好了，拿對的錢' }
 ];
+/* 小超市、小超市・拿錢 共用同一套畫面（題目 fmt 都是 'shop'，拿錢的 q.cash = true） */
+function isShopFmt(f) { return f === 'shop' || f === 'cash'; }
 var SIGN = { '+': '+', '-': '−' };
 var COL_NAME = ['個位', '十位', '百位', '千位'];
 
@@ -207,6 +211,9 @@ function shopIdleReset(q) {
 function makeQuestion() {
   var fmt = cfg.fmt;
   if (fmt === 'shop') return genShop(cfg.level, cfg.op);
+  /* 拿錢：收銀機一開始就顯示總價和找零，學生只練「用錢湊出這個金額」；
+     客人付的錢照減法出（零零碎碎），找零金額才會有大有小、各種湊法都練到 */
+  if (fmt === 'cash') { var cq = genShop(cfg.level, 'sub'); cq.cash = true; cq.showTotal = true; return cq; }
   var opId = cfg.op === 'mix' ? pick(['add', 'sub']) : cfg.op;
   var q;
   if (fmt === 'chain') {
@@ -269,13 +276,13 @@ function goHome() { round = null; shopIdleReset(null); if (shop3d) Shop3D.reset(
 /* 小超市第一次開始時才載入 three.js；載不到或不支援 WebGL 就用 2D 版 */
 var shop3d = false, _shopLoadTried = false;
 function startRound(mode) {
-  if (cfg.fmt === 'shop' && window.Shop3D && !window.THREE && !_shopLoadTried) {
+  if (isShopFmt(cfg.fmt) && window.Shop3D && !window.THREE && !_shopLoadTried) {
     _shopLoadTried = true;
     showToast('小超市準備中…');
     Shop3D.load().then(function() { startRound(mode); }, function() { startRound(mode); });
     return;
   }
-  shop3d = cfg.fmt === 'shop' && !!window.Shop3D && Shop3D.supported();
+  shop3d = isShopFmt(cfg.fmt) && !!window.Shop3D && Shop3D.supported();
   lastMode = mode;
   var qs = [];
   for (var i = 0; i < ROUND_SIZE; i++) qs.push(makeQuestion());
@@ -350,13 +357,13 @@ function shopPay(q) {
     renderInput();
   });
 }
-/* 收銀機螢幕：掃到的東西、（減法才有）總價、收多少、找零（找好才顯示） */
+/* 收銀機螢幕：掃到的東西、（減法、拿錢才有）總價、收多少、找零（拿錢一開始就顯示，其他找好才顯示） */
 function shopScreen(q) {
   var lines = [];
   q.items.forEach(function(it, i) { if (q.scanned[i] === true) lines.push([it.name, it.price]); });
   if (q.scanned[0] === true && q.scanned[1] === true) lines.push(['總價', q.showTotal || q.done ? q.total : '', true]);
   if (q.paidShown) lines.push(['收', q.paid]);
-  if (q.paidShown) lines.push(['找零', q.done ? q.change : '?', true]);
+  if (q.paidShown) lines.push(['找零', q.done || q.cash ? q.change : '?', true]);
   Shop3D.screen(lines.filter(function(l) { return l[1] !== ''; }));
 }
 Shop3D.onTap = function(t) {
@@ -495,13 +502,15 @@ function renderShop3D(q, area) {
   document.getElementById('q-hint').textContent =
     q.phase === 'arrive' ? '客人來結帳了…' :
     q.phase === 'scan' ? '點輸送帶上的商品，一樣一樣掃描' :
-    q.phase === 'pay' ? '客人付錢…' : '看收銀機，算算要找多少錢，點錢櫃裡的錢找給客人，找好了按綠色按鈕';
+    q.phase === 'pay' ? '客人付錢…' :
+    q.cash ? '收銀機上寫著要找多少錢，點錢櫃裡的錢拿給客人，找好了按綠色按鈕' :
+    '看收銀機，算算要找多少錢，點錢櫃裡的錢找給客人，找好了按綠色按鈕';
 }
 
 /* 2D 版（不支援 3D 時）：同樣只點錢作答 */
 function renderShop(q, area) {
   if (shop3d) { renderShop3D(q, area); return; }
-  document.getElementById('q-hint').textContent = '看收銀機，算算要找多少錢，點下面的錢找給客人';
+  document.getElementById('q-hint').textContent = q.cash ? '收銀機上寫著要找多少錢，點下面的錢拿給客人' : '看收銀機，算算要找多少錢，點下面的錢找給客人';
   function val(n) { return '<span class="shop-val">' + n + '</span>'; }
   var h = '<div class="shop"><div class="shop-counter">' +
     '<div class="shop-cust"><span class="shop-cust-face">' + q.cust + '</span><span class="shop-bubble">我要買這些</span></div>' +
@@ -513,7 +522,7 @@ function renderShop(q, area) {
   if (q.showTotal || q.done) h += '<div class="shop-row"><span class="shop-lbl">總價</span>' + val(q.total) + '<span class="shop-unit">元</span></div>';
   h += '<div class="shop-row"><span class="shop-lbl">客人付</span>' + val(q.paid) + '<span class="shop-unit">元</span></div>' +
        '<div class="shop-paid">' + moneySplit(q.paid).map(function(d) { return moneyImg(d); }).join('') + '</div>';
-  if (q.done) h += '<div class="shop-row"><span class="shop-lbl">找零</span>' + val(q.change) + '<span class="shop-unit">元</span></div>';
+  if (q.done || q.cash) h += '<div class="shop-row"><span class="shop-lbl">找零</span>' + val(q.change) + '<span class="shop-unit">元</span></div>';
   var live = !q.done && !q.busy;
   h += '<div class="shop-give">' +
     '<div class="shop-give-lbl">找給客人的錢' + (live && inp.coins.length ? '<span class="shop-give-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
@@ -781,9 +790,9 @@ function coreHint(core, reveal) {
 /* 小超市（2D 版答錯時）：總價用加的、找零用減的、拿錢先拿大的 */
 function shopHint(q, reveal) {
   var a = q.items[0].price, b = q.items[1].price;
-  var sub = (q.showTotal ? '' : '先把兩樣東西加起來：' + eq(a, '+', b, q.total, reveal) + '<br>') +
+  var sub = q.cash ? '' : (q.showTotal ? '' :'先把兩樣東西加起來：' + eq(a, '+', b, q.total, reveal) + '<br>') +
     '客人付的錢減掉總價，就是要找的錢：' + eq(q.paid, '-', q.total, q.change, reveal) + '<br>';
-  if (!reveal) return sub + '算出來以後，先拿大的錢、再拿小的，一邊拿一邊數。';
+  if (!reveal) return sub + (q.cash ? '要找 ' + numSpan(q.change) + ' 元，' : '算出來以後，') + '先拿大的錢、再拿小的，一邊拿一邊數。';
   var cnt = {}, order = [];
   moneySplit(q.change).forEach(function(d) { if (!cnt[d]) { cnt[d] = 0; order.push(d); } cnt[d]++; });
   return sub + '找 ' + numSpan(q.change) + ' 元，可以拿 ' + order.map(function(d) {
