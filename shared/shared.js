@@ -272,18 +272,25 @@ function _getAC() {
 
 // iOS 需要在使用者手勢中解鎖並 resume() AudioContext，才能確保之後排程的音效真的會播放。
 // 語音（speechSynthesis）也一樣：iPad 上第一次 speak() 一定要在手勢裡，否則之後從計時器、動畫結束
-// 才唸的句子（例如小超市客人走到櫃台才打招呼）全部無聲；所以第一次點畫面時先唸一個靜音的空白解鎖。
-var _speechUnlocked = false;
+// 才唸的句子（例如小超市客人走到櫃台才打招呼）全部無聲；所以點畫面時先唸一句靜音的話解鎖。
+// 注意：手指點的時候，iPad 只把 touchend／click 當成「使用者手勢」，touchstart、pointerdown 不算——
+// 之前在 touchstart 解鎖等於沒解鎖，又只試一次，所以平板一直沒聲音。
+// 現在每次手勢都試，直到真的有一句開始唸（onstart）才算解鎖成功。
+var _speechUnlocked = false, _speechUnlockUtt = null;
 function _unlockSpeech() {
   if (_speechUnlocked || !window.speechSynthesis) return;
-  _speechUnlocked = true;
-  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;   // 有東西在唸代表已經能唸了，不要插隊
+  try {
+    var u = new SpeechSynthesisUtterance('。');
+    u.volume = 0; u.rate = 2; u.lang = 'zh-TW';
+    u.onstart = u.onend = function() { _speechUnlocked = true; };
+    _speechUnlockUtt = u;   // 留著參考：iOS 上 utterance 被回收的話事件不會觸發
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
 }
 (function() {
   function unlock() { _getAC(); _unlockSpeech(); }
-  document.addEventListener('touchstart', unlock, { once: true });
-  document.addEventListener('pointerdown', unlock, { once: true });
-  document.addEventListener('click',      unlock, { once: true });
+  ['touchend', 'click', 'keydown'].forEach(function(ev) { document.addEventListener(ev, unlock, true); });
 })();
 
 /**

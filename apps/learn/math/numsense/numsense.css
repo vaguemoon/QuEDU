@@ -447,3 +447,4 @@ button { touch-action: manipulation; }
   align-self: flex-end; padding: 12px 28px; border: none; border-radius: 14px; cursor: pointer;
   background: var(--blue); color: var(--white); font-family: inherit; font-size: 1.2rem; font-weight: 900;
 }
+.cash-give-lbl b { font-family: var(--num-font); font-size: 1.6rem; color: var(--blue-dk); }

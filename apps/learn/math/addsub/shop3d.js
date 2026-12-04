@@ -14,6 +14,7 @@
  *   scan(i, fast) → Promise  第 i 樣商品滑過掃描器
  *   pay(q) → Promise       商品裝袋、客人把錢放到「客人付的錢」盤子
  *   openDrawer() / give(d) / take(d) / setChange(list)   找零
+ *   trayTotal(n)           找零盤前面的「已拿 n 元」牌子（0／null 收起來）
  *   okEnabled(on)          「找好了」按鈕亮／暗
  *   say(text, mood)        客人說話（對話框）；mood 'angry' 生氣變臉、'happy' 點頭
  *   leave() → Promise      零錢交給客人、客人離開
@@ -598,6 +599,7 @@ var Shop3D = (function() {
     items.concat(paid, change).forEach(function(o) { scene.remove(o); });
     items = []; paid = []; change = [];
     drawerG.position.z = 0.26;
+    if (totalSp) totalSp.visible = false;
   }
 
   api.arrive = function(q) {
@@ -716,6 +718,29 @@ var Shop3D = (function() {
     change.forEach(function(m, i) { m.position.set(tg[i].x, tg[i].y, tg[i].z); m.rotation.y = tg[i].ry; });
   };
   api.changeList = function() { return change.map(function(m) { return m.userData.d; }); };
+
+  /* 找零盤前面的牌子「已拿 23 元」：學生一邊拿一邊看自己拿了多少（n 是 0 或 null 就收起來） */
+  var totalSp = null;
+  api.trayTotal = function(n) {
+    if (!scene) return;
+    if (!totalSp) {
+      totalSp = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(384, 128, function() {}), depthTest: false, toneMapped: false }));
+      totalSp.scale.set(0.4, 0.133, 1); totalSp.renderOrder = 20;
+      totalSp.position.set(TRAY_CHANGE.x, TOP + 0.06, TRAY_CHANGE.z + 0.2);
+      scene.add(totalSp);
+    }
+    totalSp.visible = !!n;
+    if (!n) return;
+    var tex = totalSp.material.map, ctx = tex._ctx;
+    ctx.clearRect(0, 0, 384, 128);
+    ctx.fillStyle = '#ff7a00'; rrect(ctx, 4, 4, 376, 120, 32); ctx.fill();
+    ctx.fillStyle = '#ffffff'; rrect(ctx, 12, 12, 360, 104, 26); ctx.fill();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#4a2a00'; ctx.font = 'bold 50px ' + TEXT_FONT; ctx.fillText('已拿', 84, 66);
+    ctx.fillStyle = '#d35400'; ctx.font = 'bold 76px "Courier New",' + TEXT_FONT; ctx.fillText(String(n), 222, 68);
+    ctx.fillStyle = '#4a2a00'; ctx.font = 'bold 50px ' + TEXT_FONT; ctx.fillText('元', 330, 66);
+    tex.needsUpdate = true;
+  };
 
   /* ── 提示箭頭：答錯後指著下一步要點的地方（盤子裡要拿回的錢／錢櫃裡要再拿的錢／找好了按鈕） ── */
   function buildArrow() {

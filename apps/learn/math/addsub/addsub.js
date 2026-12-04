@@ -171,12 +171,16 @@ function genShop(level, opId) {
   return { fmt: 'shop', items: [{ icon: '🍬', name: '糖果', shape: 'candy', price: 3 }, { icon: '🍎', name: '蘋果', shape: 'apple', price: 4 }],
            total: 7, paid: 10, change: 3, answer: 3, showTotal: false, cust: '🧒' };
 }
-/* 客人說話（中文語音） */
-function shopSpeak(text) {
+/* 客人說話（中文語音）；kind 'count' 是學生拿錢時數出來的總數，客人正在說話時不打斷客人 */
+var _shopTalk = { kind: null };
+function shopSpeak(text, kind) {
   try {
     if (!window.speechSynthesis) return;
+    var busy = speechSynthesis.speaking || speechSynthesis.pending;
+    if (kind === 'count' && busy && _shopTalk.kind === 'cust') return;
+    _shopTalk.kind = kind || 'cust';
     /* iPad：沒在唸的時候也先 cancel()，緊接著的 speak() 常常會被吞掉沒有聲音，所以只在真的有句子在唸時才 cancel */
-    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    if (busy) speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text), v = pickBestZhVoice(speechSynthesis.getVoices());
     u.lang = 'zh-TW'; u.rate = 0.9;
     if (v) u.voice = v;
@@ -516,7 +520,9 @@ function renderShop(q, area) {
   if (q.done) h += '<div class="shop-row"><span class="shop-lbl">找零</span>' + val(q.change) + '<span class="shop-unit">元</span></div>';
   var live = !q.done && !q.busy;
   h += '<div class="shop-give">' +
-    '<div class="shop-give-lbl">找給客人的錢' + (live && inp.coins.length ? '<span class="shop-give-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
+    '<div class="shop-give-lbl">找給客人的錢' +
+      (inp.coins.length ? '：已拿 <b>' + inp.coins.reduce(function(a, b) { return a + b; }, 0) + '</b> 元' : '') +
+      (live && inp.coins.length ?'<span class="shop-give-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
     '<div class="shop-tray' + (q.mark ? ' ' + q.mark : '') + '">' +
       (inp.coins.length ? inp.coins.map(function(d, i) { return moneyImg(d, live ? ' onclick="shopTake(' + i + ')"' : ''); }).join('')
                         : '<span class="shop-tray-empty">還沒有拿錢</span>') + '</div>' +
@@ -535,7 +541,13 @@ function shopGive(d) {
   if (inp.coins.length >= 30) { showToast('拿太多了，先拿回來一些'); return; }
   inp.coins.push(d); inp.coins.sort(function(a, b) { return b - a; }); inp.hist.push(d);
   if (shop3d) Shop3D.give(d);
-  q.mark = null; renderInput(); shopGuide(q);
+  q.mark = null; renderInput(); shopGuide(q); shopCount();
+}
+/* 拿錢、拿回時數出目前拿了多少（學生常忘記自己拿了多少）：找零盤前面的牌子＋唸出來 */
+function shopCount() {
+  var sum = inp.coins.reduce(function(a, b) { return a + b; }, 0);
+  if (shop3d) Shop3D.trayTotal(sum);
+  if (sum) shopSpeak(sum + ' 元', 'count');
 }
 function shopRemove(d) {
   if (!round) return;
@@ -546,7 +558,7 @@ function shopRemove(d) {
   inp.coins.splice(k, 1);
   inp.hist.splice(inp.hist.lastIndexOf(d), 1);
   if (shop3d) Shop3D.take(d);
-  q.mark = null; renderInput(); shopGuide(q);
+  q.mark = null; renderInput(); shopGuide(q); shopCount();
 }
 function shopTake(i) { shopRemove(inp.coins[i]); }
 

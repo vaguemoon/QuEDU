@@ -914,7 +914,17 @@ function genMoney(q) {
   });
 }
 
-function cashSay(text, mood) { if (shop3d) Shop3D.say(text, mood); sayText(text); }
+var _cashTalk = { cust: false };
+function cashSay(text, mood) { if (shop3d) Shop3D.say(text, mood); _cashTalk.cust = true; sayText(text); }
+/* 拿錢、拿回時數出目前拿了多少（學生常忘記自己拿了多少）：找零盤前面的牌子＋唸出來；客人正在說話時不打斷 */
+function cashCount(q) {
+  var sum = q.coins.reduce(function(a, b) { return a + b; }, 0);
+  if (shop3d) Shop3D.trayTotal(sum);
+  if (!sum) return;
+  try { if (_cashTalk.cust && (speechSynthesis.speaking || speechSynthesis.pending)) return; } catch (e) {}
+  _cashTalk.cust = false;
+  sayText(sum + ' 元');
+}
 
 /* 客人等太久會抱怨（同加減趣小超市）：20 秒沒有動作就說一句，越等越生氣，每位客人重算 */
 var CASH_IDLE_MS = 20000;
@@ -1018,7 +1028,9 @@ function renderCash(q, area) {
       row('總價', q.total) + row('客人付', q.paid) +
       '<div class="cash-paid">' + moneySplit(q.paid).map(function(d) { return moneyImg(d); }).join('') + '</div>' +
       row('找零', q.change, ' cash-key') + '</div>' +
-    '<div class="cash-give"><div class="cash-give-lbl">找給客人的錢' + (live && q.coins.length ? '<span class="cash-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
+    '<div class="cash-give"><div class="cash-give-lbl">找給客人的錢' +
+      (q.coins.length ? '：已拿 <b>' + q.coins.reduce(function(a, b) { return a + b; }, 0) + '</b> 元' : '') +
+      (live && q.coins.length ?'<span class="cash-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
       '<div class="cash-tray' + (q.mark ? ' ' + q.mark : '') + '">' +
         (q.coins.length ? q.coins.map(function(d) { return moneyImg(d, live ? ' data-take="' + d + '"' : ''); }).join('')
                         : '<span class="cash-empty">還沒有拿錢</span>') + '</div>' +
@@ -1044,7 +1056,7 @@ function cashGive(d) {
   if (q.coins.length >= 30) { showToast('拿太多了，先拿回來一些'); return; }
   q.coins.push(d); q.coins.sort(function(a, b) { return b - a; });
   if (shop3d) Shop3D.give(d);
-  q.mark = null; renderArea(); cashGuide(q);
+  q.mark = null; renderArea(); cashGuide(q); cashCount(q);
 }
 function cashRemove(d) {
   if (!round) return;
@@ -1054,7 +1066,7 @@ function cashRemove(d) {
   if (k === -1) return;
   q.coins.splice(k, 1);
   if (shop3d) Shop3D.take(d);
-  q.mark = null; renderArea(); cashGuide(q);
+  q.mark = null; renderArea(); cashGuide(q); cashCount(q);
 }
 
 /* 答錯以後的箭頭：給太多指盤子裡要拿回的錢，給太少指錢櫃裡要再拿的錢，剛好指「找好了」 */
