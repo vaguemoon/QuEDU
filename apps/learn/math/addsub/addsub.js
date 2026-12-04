@@ -547,7 +547,7 @@ function shopGive(d) {
 function shopCount() {
   var sum = inp.coins.reduce(function(a, b) { return a + b; }, 0);
   if (shop3d) Shop3D.trayTotal(sum);
-  if (sum) shopSpeak(sum + ' 元', 'count');
+  if (sum) shopSpeak(String(sum), 'count');   // 只唸數字，不唸「元」（使用者要求）
 }
 function shopRemove(d) {
   if (!round) return;

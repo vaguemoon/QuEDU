@@ -923,7 +923,7 @@ function cashCount(q) {
   if (!sum) return;
   try { if (_cashTalk.cust && (speechSynthesis.speaking || speechSynthesis.pending)) return; } catch (e) {}
   _cashTalk.cust = false;
-  sayText(sum + ' 元');
+  sayText(String(sum));   // 只唸數字，不唸「元」（使用者要求）
 }
 
 /* 客人等太久會抱怨（同加減趣小超市）：20 秒沒有動作就說一句，越等越生氣，每位客人重算 */
