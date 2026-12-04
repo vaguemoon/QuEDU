@@ -262,17 +262,25 @@ var Shop3D = (function() {
     return m;
   }
   function thick(d) { return d >= 100 ? 0.0024 : 0.0072; }
-  /* 盤子上的錢：同一種錢疊成一疊，大的放左邊；疊數多就把間距縮小 */
+  /* 盤子上的錢：同一種錢疊成一疊，大的放左邊；疊數多就把間距縮小。
+     找零盤每種錢的位置固定（照錢櫃裡有的錢排好），放新的錢時已經放好的錢不會跟著移動；
+     錢櫃有鈔票時，鈔票排後面一排、硬幣排前面一排 */
   function pileTargets(list, tray) {
     var ds = [], cnt = {};
-    list.forEach(function(m) { var d = m.userData.d; if (!cnt[d]) { cnt[d] = 0; ds.push(d); } });
+    if (tray === TRAY_CHANGE) denoms.forEach(function(d) { cnt[d] = 0; ds.push(d); });
+    list.forEach(function(m) { var d = m.userData.d; if (cnt[d] === undefined) { cnt[d] = 0; ds.push(d); } });
     ds.sort(function(a, b) { return b - a; });
-    var widths = ds.map(function(d) { return d >= 100 ? 0.22 : COIN_R[d] * 2 + 0.025; });
-    var W = widths.reduce(function(a, b) { return a + b; }, 0), k = Math.min(1, tray.w / W), x = tray.x - W * k / 2, cx = {};
-    ds.forEach(function(d, i) { cx[d] = x + widths[i] * k / 2; x += widths[i] * k; });
+    var bills = ds.filter(function(d) { return d >= 100; }), coins = ds.filter(function(d) { return d < 100; });
+    var rows = tray === TRAY_CHANGE && bills.length && coins.length ? [[bills, -0.065], [coins, 0.065]] : [[ds, 0]];
+    var cx = {}, cz = {};
+    rows.forEach(function(r) {
+      var widths = r[0].map(function(d) { return d >= 100 ? 0.22 : COIN_R[d] * 2 + 0.025; });
+      var W = widths.reduce(function(a, b) { return a + b; }, 0), k = Math.min(1, tray.w / W), x = tray.x - W * k / 2;
+      r[0].forEach(function(d, i) { cx[d] = x + widths[i] * k / 2; cz[d] = tray.z + r[1]; x += widths[i] * k; });
+    });
     return list.map(function(m) {
       var d = m.userData.d, n = cnt[d]++;
-      return { x: cx[d] + Math.sin(n * 2.3) * 0.004, y: TOP + 0.012 + thick(d) * (n + 0.5), z: tray.z + Math.cos(n * 1.7) * 0.004, ry: d >= 100 ? Math.sin(n * 1.3) * 0.12 : n * 0.7 };
+      return { x: cx[d] + Math.sin(n * 2.3) * 0.004, y: TOP + 0.012 + thick(d) * (n + 0.5), z: cz[d] + Math.cos(n * 1.7) * 0.004, ry: d >= 100 ? Math.sin(n * 1.3) * 0.12 : n * 0.7 };
     });
   }
   function arrange(list, tray, ms) {
