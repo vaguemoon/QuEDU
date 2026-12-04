@@ -2,7 +2,8 @@
  *
  * 項目（ITEMS）：
  *   數字的寫法  國字 → 數字，十位／個位分兩格由左往右填，專治「十二寫成 21」「五十三寫成 35」
- *   位值        看積木寫數、53 = □ 個十 □ 個一、□ 個十和 □ 個一合起來
+ *   位值        看積木寫數、53 = □ 個十 □ 個一、□ 個十和 □ 個一合起來、
+ *               小超市找錢（收銀機顯示找零，用十元、一元拿出來；3D 收銀台借用加減趣 shop3d.js）
  *   數的順序    一個一個往後數／倒著數／2 個 2 個數／5 個、10 個一數，數列填空
  *   百數表      看左右、看上下（多 10 少 10）、只看到一小塊的拼圖塊
  *   單數與雙數  20 以內看圓點兩兩配對、100 以內看個位
@@ -31,7 +32,8 @@ var ITEMS = [
     { id: 'blocks', icon: '🧱', name: '看積木寫數', ex: '5 條十、3 個一 → 53' },
     { id: 'split',  icon: '✂️', name: '拆成幾個十、幾個一', ex: '53 = □ 個十 □ 個一' },
     { id: 'join',   icon: '🔗', name: '合起來是多少', ex: '5 個十和 3 個一 = □' },
-    MIX
+    MIX,
+    { id: 'money',  icon: '💰', name: '小超市找錢', ex: '找 53 元 → 5 個十元、3 個一元' }
   ] },
   { id: 'seq', icon: '🔢', name: '數的順序', ex: '23、24、□、26', levels: [
     { id: 'up',    icon: '➡️', name: '一個一個往後數', ex: '47、48、□、50' },
@@ -101,7 +103,8 @@ function numSpan(n, cls) { return '<span class="fb-num' + (cls ? ' ' + cls : '')
 /* ══ 出題 ══ */
 function makeQuestion() {
   var it = itemOf(cfg.item), lv = cfg.level;
-  if (lv === 'mix' && cfg.item !== 'write') lv = pick(it.levels.filter(function(l) { return l.id !== 'mix'; })).id;
+  /* 綜合不含小超市找錢（3D 收銀台和寫數字的題目混在一起太跳） */
+  if (lv === 'mix' && cfg.item !== 'write') lv = pick(it.levels.filter(function(l) { return l.id !== 'mix' && l.id !== 'money'; })).id;
   var q = { item: cfg.item, level: lv };
   ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, cmp: genCmp, est: genEst, bigread: genBig, bigwrite: genBig })[cfg.item](q);
   return q;
@@ -122,6 +125,7 @@ function genWrite(q) {
 }
 
 function genPlace(q) {
+  if (q.level === 'money') { genMoney(q); return; }
   var n = ri(1, 9) * 10 + (Math.random() < 0.12 ? 0 : ri(1, 9));
   q.n = n;
   q.slots = q.level === 'split'
@@ -340,12 +344,22 @@ function showPage(name) {
   document.getElementById('topbar-back').classList.toggle('hidden', name === 'home');
   quScrollTop();   // shared/scroll-top.js：iPad 上連主頁外層一起捲回最上面
 }
-function goHome() { flushPractice(); round = null; renderPickers(); showPage('home'); }
+function goHome() { flushPractice(); round = null; cashIdleReset(null); if (shop3d) Shop3D.reset(); renderPickers(); showPage('home'); }
 
 /* ══ 一輪 ══
    練習：不限題數、不顯示題號和答對數，一直出新題，按「換題目」離開；
    測驗：固定 ROUND_SIZE 題，有結算 */
+var shop3d = false, _shopLoadTried = false;
 function startRound(mode) {
+  /* 小超市找錢第一次開始時才載入 three.js；載不到或不支援 WebGL 就用 2D 版 */
+  var cash = cfg.item === 'place' && cfg.level === 'money';
+  if (cash && window.Shop3D && !window.THREE && !_shopLoadTried) {
+    _shopLoadTried = true;
+    showToast('小超市準備中…');
+    Shop3D.load().then(function() { startRound(mode); }, function() { startRound(mode); });
+    return;
+  }
+  shop3d = cash && !!window.Shop3D && Shop3D.supported();
   lastMode = mode;
   var qs = [], practice = mode === 'practice';
   for (var i = 0; i < (practice ? 1 : ROUND_SIZE); i++) qs.push(makeQuestion());
@@ -376,6 +390,7 @@ var Q_HINT = {
   write: '寫成數字：先填十位，再填個位',
   blocks: '一條是 10，數一數，寫成數字',
   split: '把數拆開',
+  money: '收銀機上寫著要找多少錢，點錢櫃裡的錢拿給客人，找好了按綠色按鈕',
   join: '合起來是多少？先填十位，再填個位',
   seq: '□ 裡應該是多少？',
   chart: '百數表裡藍色的格子是多少？',
@@ -404,6 +419,7 @@ function renderQuestion() {
   document.getElementById('keypad').classList.toggle('hidden', cnSlot);
   document.getElementById('keypad-cn').classList.toggle('hidden', !cnSlot);
   setKeypad(true);
+  if (q.level === 'money') { cashStart(q); return; }
   renderArea();
   if (q.item === 'write') sayCn(q.n);
   if (q.item === 'bigwrite') sayText(q.cn);
@@ -462,6 +478,7 @@ function chartCell(q, n, hid) {
 
 function renderArea() {
   var q = curQ(), area = document.getElementById('q-area'), h = '';
+  if (q.level === 'money') { renderCash(q, area); return; }
   if (q.item === 'write') {
     h = '<div class="cn-word">' + cnNum(q.n) + '<button class="btn-say" onclick="sayCn(curQ().n)" title="再聽一次">🔊</button></div>' + pvSlots();
   } else if (q.item === 'place') {
@@ -863,6 +880,235 @@ function explainHtml(q, reveal) {
   }
   if (!reveal) return '看<span class="c-one">個位</span>就知道：個位是 0、2、4、6、8 是雙數；1、3、5、7、9 是單數。';
   return numSpan(n) + ' 的個位是 ' + numSpan(k, 'c-one') + '，' + k + ' 是' + ans + '，所以 ' + numSpan(n) + ' 是' + ans + '。' + (k ? pairs : '');
+}
+
+/* ══ 位值・小超市找錢：收銀機已經顯示要找多少，學生從錢櫃拿出對的錢 ══
+ * 3D 收銀台借用加減趣的 shop3d.js（錢幣圖在換算趣 assets）：客人走進來 → 點商品掃描 → 客人付錢、錢櫃滑出來
+ * → 點錢找零、按「找好了」。錢櫃只有十元和一元，讓學生把「53 元」想成 5 個十元、3 個一元。
+ * 怎麼湊都算對；找錯客人生氣說出差多少，學生要多退少補到對，但這一題算錯（測驗下一輪再考）。 */
+var CASH_DENOMS = [1, 10];
+var MONEY = [100, 50, 10, 5, 1];
+var MONEY_SRC = '../convert/assets/';
+/* [圖示, 名稱, 3D 造型（shop3d.js buildItem）] */
+var CASH_ITEMS = [['🍞', '麵包', 'bread'], ['🥛', '牛奶', 'milk'], ['🍙', '飯糰', 'onigiri'], ['📒', '筆記本', 'notebook'],
+                  ['🖍️', '蠟筆', 'crayon'], ['🍪', '餅乾', 'cookie'], ['🍨', '冰淇淋', 'icecream'], ['🎂', '蛋糕', 'cake']];
+var CASH_CUST = ['🧒', '👧', '👦', '👩', '👨', '👵', '👴'];
+/* 用最少張數湊出 n 元（客人付的錢；shop3d.js 也會呼叫） */
+function moneySplit(n) {
+  var out = [];
+  MONEY.forEach(function(d) { while (n >= d) { out.push(d); n -= d; } });
+  return out;
+}
+/* 找零 10～99 元；客人付 100 元鈔票（找零少於 50 偶爾付 50 元），兩樣東西加起來是總價 */
+function genMoney(q) {
+  var n, paid, total;
+  do {
+    n = ri(1, 9) * 10 + (Math.random() < 0.12 ? 0 : ri(1, 9));
+    paid = n < 50 && Math.random() < 0.4 ? 50 : 100;
+    total = paid - n;
+  } while (total < 2);
+  var p0 = ri(1, total - 1), i0 = ri(0, CASH_ITEMS.length - 1), i1 = (i0 + ri(1, CASH_ITEMS.length - 1)) % CASH_ITEMS.length;
+  q.n = n; q.change = n; q.paid = paid; q.total = total; q.cust = pick(CASH_CUST);
+  q.items = [[CASH_ITEMS[i0], p0], [CASH_ITEMS[i1], total - p0]].map(function(a) {
+    return { icon: a[0][0], name: a[0][1], shape: a[0][2], price: a[1] };
+  });
+}
+
+function cashSay(text, mood) { if (shop3d) Shop3D.say(text, mood); sayText(text); }
+
+/* 客人等太久會抱怨（同加減趣小超市）：20 秒沒有動作就說一句，越等越生氣，每位客人重算 */
+var CASH_IDLE_MS = 20000;
+var CASH_COMPLAIN = [['還要等多久啊？'], ['快一點好不好？我在趕時間！', 'angry'], ['我等好久了耶！到底好了沒？', 'angry']];
+var cashIdle = { t: null, n: 0 };
+function cashIdleReset(q) {
+  clearTimeout(cashIdle.t);
+  if (!q || !shop3d) return;
+  cashIdle.t = setTimeout(function tick() {
+    if (!round || curQ() !== q || q.done || (q.phase !== 'scan' && q.phase !== 'input') ||
+        !document.getElementById('page-game').classList.contains('active')) return;
+    if (q.phase === 'scan' && q.scanned.indexOf('busy') >= 0) { cashIdle.t = setTimeout(tick, CASH_IDLE_MS); return; }
+    var c = CASH_COMPLAIN[cashIdle.n++];
+    cashSay(c[0], c[1]);
+    if (cashIdle.n < CASH_COMPLAIN.length) cashIdle.t = setTimeout(tick, CASH_IDLE_MS);
+  }, CASH_IDLE_MS);
+}
+
+function cashStart(q) {
+  q.coins = []; q.miss = false; q.busy = false;
+  if (!shop3d) { q.phase = 'input'; renderArea(); return; }
+  q.busy = true; q.phase = 'arrive'; q.scanned = [false, false]; q.paidShown = false;
+  renderArea();   // 第一次會在這裡建好 3D 場景
+  Shop3D.setDenoms(CASH_DENOMS);
+  Shop3D.enableTap({}); Shop3D.okEnabled(false);
+  Shop3D.arrive(q).then(function() {
+    if (!round || curQ() !== q) return;
+    q.phase = 'scan';
+    cashSay('你好，我要結帳！');
+    cashIdle.n = 0; cashIdleReset(q);
+    Shop3D.enableTap({ item: true });
+    renderArea();
+  });
+}
+function cashPay(q) {
+  q.phase = 'pay';
+  Shop3D.enableTap({});
+  Shop3D.say(null);
+  Shop3D.pay(q).then(function() {
+    if (!round || curQ() !== q) return;
+    q.paidShown = true; cashScreen(q);
+    cashSay('給你 ' + q.paid + ' 元。');
+    return Shop3D.openDrawer();
+  }).then(function() {
+    if (!round || curQ() !== q) return;
+    q.phase = 'input'; q.busy = false;
+    cashIdleReset(q);
+    Shop3D.enableTap({ slot: true, tray: true, ok: true }); Shop3D.okEnabled(true);
+    renderArea();
+  });
+}
+/* 收銀機螢幕：掃到的東西、總價、收多少、找零（一開始就顯示） */
+function cashScreen(q) {
+  var lines = [];
+  q.items.forEach(function(it, i) { if (q.scanned[i] === true) lines.push([it.name, it.price]); });
+  if (q.scanned[0] === true && q.scanned[1] === true) lines.push(['總價', q.total]);
+  if (q.paidShown) { lines.push(['收', q.paid]); lines.push(['找零', q.change, true]); }
+  Shop3D.screen(lines);
+}
+Shop3D.onTap = function(t) {
+  if (!round || !shop3d) return;
+  var q = curQ();
+  if (q.level !== 'money') return;
+  if (!q.done) cashIdleReset(q);
+  if (t.kind === 'item' && q.phase === 'scan' && !q.scanned[t.i]) {
+    q.scanned[t.i] = 'busy';
+    Shop3D.scan(t.i).then(function() {
+      if (!round || curQ() !== q) return;
+      q.scanned[t.i] = true; cashScreen(q);
+      if (q.scanned[0] === true && q.scanned[1] === true) cashPay(q);
+    });
+  } else if (t.kind === 'slot') cashGive(t.d);
+  else if (t.kind === 'tray') cashRemove(t.d);
+  else if (t.kind === 'ok' && q.phase === 'input') cashSubmit(q);
+};
+
+/* 畫面：3D 版只有場景；2D 版（不支援 WebGL）是收銀機＋找零盤＋錢的按鈕 */
+function moneyImg(d, attrs) {
+  return '<img class="money ' + (d >= 100 ? 'money-bill' : 'money-coin') + '" src="' + MONEY_SRC + d + '.png" alt="' + d + ' 元" draggable="false"' + (attrs || '') + '>';
+}
+function renderCash(q, area) {
+  if (shop3d) {
+    var stage = document.getElementById('shop3d-stage');
+    if (!stage || !area.contains(stage)) {
+      area.innerHTML = '<div class="s3"><div class="s3-stage" id="shop3d-stage"></div></div>';
+      stage = document.getElementById('shop3d-stage');
+    }
+    Shop3D.mount(stage);
+    document.getElementById('q-hint').textContent =
+      q.phase === 'arrive' ? '客人來結帳了…' :
+      q.phase === 'scan' ? '點輸送帶上的商品，一樣一樣掃描' :
+      q.phase === 'pay' ? '客人付錢…' : Q_HINT.money;
+    return;
+  }
+  document.getElementById('q-hint').textContent = '收銀機上寫著要找多少錢，點下面的錢拿給客人';
+  var live = !q.done;
+  function row(lbl, n, cls) { return '<div class="cash-row' + (cls || '') + '"><span class="cash-lbl">' + lbl + '</span><span class="cash-val">' + n + '</span><span class="cash-unit">元</span></div>'; }
+  area.innerHTML = '<div class="cash">' +
+    '<div class="cash-reg"><div class="cash-cust"><span class="cash-face">' + q.cust + '</span>' +
+      q.items.map(function(it) { return '<span class="cash-item">' + it.icon + ' ' + it.name + ' ' + it.price + ' 元</span>'; }).join('') + '</div>' +
+      row('總價', q.total) + row('客人付', q.paid) +
+      '<div class="cash-paid">' + moneySplit(q.paid).map(function(d) { return moneyImg(d); }).join('') + '</div>' +
+      row('找零', q.change, ' cash-key') + '</div>' +
+    '<div class="cash-give"><div class="cash-give-lbl">找給客人的錢' + (live && q.coins.length ? '<span class="cash-tip">（點錢可以拿回來）</span>' : '') + '</div>' +
+      '<div class="cash-tray' + (q.mark ? ' ' + q.mark : '') + '">' +
+        (q.coins.length ? q.coins.map(function(d) { return moneyImg(d, live ? ' data-take="' + d + '"' : ''); }).join('')
+                        : '<span class="cash-empty">還沒有拿錢</span>') + '</div>' +
+      (live ? '<div class="cash-bank">' + CASH_DENOMS.slice().reverse().map(function(d) {
+        return '<button class="cash-bank-btn" data-give="' + d + '">' + moneyImg(d) + '<span>' + d + ' 元</span></button>';
+      }).join('') + '</div><button class="cash-done" data-cash-ok="1">✓ 找好了</button>' : '') +
+    '</div></div>';
+}
+/* 2D 版的點擊（滑鼠、觸控共用 Pointer Events） */
+document.getElementById('q-area').addEventListener('pointerdown', function(e) {
+  if (!round || shop3d || curQ().level !== 'money') return;
+  var x;
+  if ((x = e.target.closest('[data-give]'))) cashGive(+x.dataset.give);
+  else if ((x = e.target.closest('[data-take]'))) cashRemove(+x.dataset.take);
+  else if (e.target.closest('[data-cash-ok]')) cashSubmit(curQ());
+});
+
+/* q.coins 由大到小排（畫面好數） */
+function cashGive(d) {
+  if (!round) return;
+  var q = curQ();
+  if (q.done || q.busy || q.phase !== 'input') return;
+  if (q.coins.length >= 30) { showToast('拿太多了，先拿回來一些'); return; }
+  q.coins.push(d); q.coins.sort(function(a, b) { return b - a; });
+  if (shop3d) Shop3D.give(d);
+  q.mark = null; renderArea(); cashGuide(q);
+}
+function cashRemove(d) {
+  if (!round) return;
+  var q = curQ();
+  if (q.done || q.busy || q.phase !== 'input') return;
+  var k = q.coins.indexOf(d);
+  if (k === -1) return;
+  q.coins.splice(k, 1);
+  if (shop3d) Shop3D.take(d);
+  q.mark = null; renderArea(); cashGuide(q);
+}
+
+/* 答錯以後的箭頭：給太多指盤子裡要拿回的錢，給太少指錢櫃裡要再拿的錢，剛好指「找好了」 */
+function cashGuide(q) {
+  if (!shop3d) return;
+  if (!q.miss || q.done) { Shop3D.pointAt(null); return; }
+  var sum = q.coins.reduce(function(a, b) { return a + b; }, 0), diff = sum - q.change;
+  if (!diff) { Shop3D.pointAt({ kind: 'ok' }); return; }
+  if (diff > 0) {
+    var le = q.coins.filter(function(d) { return d <= diff; }), gt = q.coins.filter(function(d) { return d > diff; });
+    Shop3D.pointAt({ kind: 'tray', d: le.length ? Math.max.apply(null, le) : Math.min.apply(null, gt) });
+    return;
+  }
+  Shop3D.pointAt({ kind: 'slot', d: Math.max.apply(null, CASH_DENOMS.filter(function(d) { return d <= -diff; })) });
+}
+
+/* 「53 元是 5 個十元和 3 個一元」：答錯時接在客人的話後面，把錢和位值連起來 */
+function cashPlaceText(n) {
+  var t = Math.floor(n / 10), o = n % 10;
+  return n + ' 元是 ' + (t ? t + ' 個十元' : '') + (t && o ? '和 ' : '') + (o ? o + ' 個一元' : '');
+}
+function cashSubmit(q) {
+  if (q.done || q.busy) return;
+  var sum = q.coins.reduce(function(a, b) { return a + b; }, 0);
+  if (!q.coins.length) { if (shop3d) cashSay('還沒有找錢給我喔！'); else showToast('點下面的錢，拿給客人'); return; }
+  q.tries++;
+  if (sum === q.change) { cashDone(q); return; }
+  try { sfxWrong(); } catch (e) {}
+  if (!q.miss) { q.miss = true; if (round.mode === 'exam') round.failed.push(q); }
+  var msg = '找錯了！應該找我 ' + q.change + ' 元，你' + (sum > q.change ? '多給了 ' + (sum - q.change) : '少給了 ' + (q.change - sum)) + ' 元。' +
+            cashPlaceText(q.change) + '。';
+  if (shop3d) { cashSay(msg, 'angry'); cashGuide(q); return; }
+  q.mark = 'wrong';
+  renderArea();
+  showFeedback('bad', '😠 客人生氣了', msg + pvTable(q.change));
+}
+function cashDone(q) {
+  q.done = true; q.mark = 'right';
+  if (!q.miss) { round.correct++; round.totalCorrect++; }
+  round.totalAnswered++;
+  document.getElementById('hud-correct').textContent = round.correct;
+  try { sfxCorrect(); } catch (e) {}
+  cashIdleReset(null);
+  var line = q.miss ? '這樣才對。' : '謝謝！';
+  if (shop3d) {
+    /* 零錢交給客人、客人揮手離開，再換下一位 */
+    Shop3D.enableTap({}); Shop3D.okEnabled(false); Shop3D.pointAt(null);
+    cashSay(line, q.miss ? 'normal' : 'happy');
+    Shop3D.leave().then(function() { if (round && curQ() === q) nextQuestion(); });
+    return;
+  }
+  renderArea();
+  showFeedback('ok', q.miss ? '⭕ 這樣才對了' : '⭕ 結帳完成！', '');
+  setTimeout(function() { if (round && curQ() === q) nextQuestion(); }, 1200);
 }
 
 /* ══ 一輪結束 ══ */

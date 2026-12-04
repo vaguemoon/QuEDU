@@ -4,6 +4,7 @@
  * 模型都用 Three.js 基本形狀組出來（不載入外部模型檔）；錢幣、鈔票的圖借用換算趣的 assets。
  * 作答全部在場景裡：點商品掃描、點錢櫃的錢找零、點盤子裡的錢拿回、按櫃台上的「找好了」；判定在 addsub.js。
  *
+ * 基礎數感（numsense.js）位值的「小超市找錢」也載入這個檔；使用的頁面要有全域的 moneySplit(n)。
  * 給 addsub.js 用的介面（全部掛在 Shop3D 上）：
  *   load() → Promise       載入 three.min.js
  *   supported()            瀏覽器能不能跑 WebGL（不能就用 2D 版）

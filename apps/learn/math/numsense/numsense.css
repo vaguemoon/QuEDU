@@ -12,6 +12,9 @@
   --ns-hint:   #fff8e6;
   --ns-hint-bd:#f0c040;
   --ns-mute:   #c9d3dd;
+  --ns-shelf:    #fff6e8;   /* 小超市櫃台 */
+  --ns-shelf-bd: #f0d2a8;
+  --ns-reg:      #f4f7fa;   /* 收銀機 */
   --num-font: 'Courier New', Courier, monospace;
 }
 
@@ -394,3 +397,53 @@ button { touch-action: manipulation; }
 .rv-rules { justify-content: flex-start; font-size: 1.2rem; font-weight: 800; line-height: 1.9; }
 .rv-rules b { color: var(--blue-dk); }
 .rv-ex .rv-ex-body { font-size: 1.15rem; font-weight: 800; line-height: 1.7; text-align: center; }
+
+/* ── 位值・小超市找錢 ── */
+/* 3D 版：只有場景，作答都在場景裡（shop3d.js） */
+.s3 { width: 100%; }
+.s3-stage {
+  width: 100%; aspect-ratio: 16 / 10; max-height: calc(100vh - 230px); border-radius: var(--radius-sm); overflow: hidden;
+  background: var(--ns-shelf); border: 2px solid var(--ns-shelf-bd);
+}
+.s3-canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+/* 2D 版（不支援 WebGL 時） */
+.cash { display: flex; flex-wrap: wrap; gap: 18px; width: 100%; align-items: stretch; text-align: left; }
+.cash-reg, .cash-give {
+  flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-sm);
+}
+.cash-reg { background: var(--ns-reg); border: 2px solid var(--border); }
+.cash-give { background: var(--ns-shelf); border: 2px solid var(--ns-shelf-bd); }
+.cash-cust { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cash-face { font-size: 2.6rem; line-height: 1; }
+.cash-item { padding: 4px 10px; border-radius: 10px; background: var(--white); font-size: 1.05rem; font-weight: 800; color: var(--text); }
+.cash-row { display: flex; align-items: center; gap: 12px; }
+.cash-lbl { flex: 0 0 4.2em; font-size: 1.25rem; font-weight: 900; color: var(--text); }
+.cash-val { font-family: var(--num-font); font-size: 2.4rem; font-weight: 700; color: var(--text); }
+.cash-key .cash-val { color: var(--blue-dk); }
+.cash-unit { font-size: 1.25rem; font-weight: 800; color: var(--muted); }
+.cash-paid { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.money { display: block; user-select: none; -webkit-user-select: none; }
+.money-coin { width: 44px; height: 44px; border-radius: 50%; }
+.money-bill { width: 88px; height: 44px; border-radius: 6px; }
+.cash-give-lbl { font-size: 1.2rem; font-weight: 900; color: var(--text); }
+.cash-tip { margin-left: 8px; font-size: .95rem; font-weight: 700; color: var(--muted); }
+.cash-tray {
+  min-height: 72px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px;
+  border: 3px dashed var(--border); border-radius: 14px; background: var(--white);
+}
+.cash-tray img { cursor: pointer; touch-action: manipulation; }
+.cash-tray.right { border-style: solid; border-color: var(--ns-ok); background: var(--ns-ok-lt); }
+.cash-tray.wrong { border-style: solid; border-color: var(--ns-bad); background: var(--ns-bad-lt); }
+.cash-empty { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.cash-bank { display: flex; flex-wrap: wrap; gap: 10px; }
+.cash-bank-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; cursor: pointer;
+  border: 2px solid var(--border); border-radius: 14px; background: var(--white); font-family: inherit;
+  font-size: .95rem; font-weight: 800; color: var(--text); touch-action: manipulation; transition: transform .1s;
+}
+.cash-bank-btn:active { transform: scale(.93); background: var(--blue-lt); }
+.cash-bank-btn .money-coin { width: 56px; height: 56px; }
+.cash-done {
+  align-self: flex-end; padding: 12px 28px; border: none; border-radius: 14px; cursor: pointer;
+  background: var(--blue); color: var(--white); font-family: inherit; font-size: 1.2rem; font-weight: 900;
+}
