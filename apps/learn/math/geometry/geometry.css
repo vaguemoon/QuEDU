@@ -191,6 +191,12 @@
 .ang-check:disabled { opacity: .45; }
 .module-card--side { border-left: 5px solid var(--ang-right); }
 .module-card--congruent { border-left: 5px solid var(--cong-a); }
+.module-card--scale { border-left: 5px solid var(--geo-arc); }
+
+/* 放大圖與縮小圖：1/2 這種分數上下疊 */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
+  font-family: var(--num-font); font-size: .8em; line-height: 1.1; margin: 0 2px; }
+.frac span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px; }
 
 /* 全等圖形：甲粉紅、乙綠（比照課本），問的點邊角用橘色標 */
 .cong-tri { stroke-width: 3.5; stroke-linejoin: round; }

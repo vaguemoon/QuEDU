@@ -15,7 +15,7 @@ var _SVG_NS_ANG = 'http://www.w3.org/2000/svg';
 var angAnswered = false;
 var _angTimer = null;
 
-function isAngleModule(mod) { return mod === 'angle' || mod === 'triangle' || mod === 'side' || mod === 'congruent'; }
+function isAngleModule(mod) { return mod === 'angle' || mod === 'triangle' || mod === 'side' || mod === 'congruent' || mod === 'scale'; }
 
 function _angKind(deg) { return deg < 90 ? 'acute' : deg === 90 ? 'right' : 'obtuse'; }
 function _dir(deg) { var r = deg * Math.PI / 180; return { x: Math.cos(r), y: Math.sin(r) }; }  /* 數學座標（y 向上） */
@@ -81,13 +81,15 @@ function generateAnglePool(mod) {
 
 function angStart() {
   gamePool    = currentModule === 'side' ? generateSidePool(currentShape)
-    : currentModule === 'congruent' ? generateCongPool(currentShape) : generateAnglePool(currentModule);
+    : currentModule === 'congruent' ? generateCongPool(currentShape)
+    : currentModule === 'scale' ? generateScalePool(currentShape) : generateAnglePool(currentModule);
   gamePoolIdx = 0;
   gameCorrect = 0;
   gameTotal   = 0;
   PAGE_CONFIG.angle.title = currentModule === 'angle' ? '∠ <span>角的分類</span>'
     : currentModule === 'side' ? '△ <span>' + SIDE_ASK[currentShape] + '</span>'
-    : currentModule === 'congruent' ? '⧉ <span>全等圖形・' + CONG_MODE_NAME[currentShape] + '</span>' : '△ <span>三角形的分類</span>';
+    : currentModule === 'congruent' ? '⧉ <span>全等圖形・' + CONG_MODE_NAME[currentShape] + '</span>'
+    : currentModule === 'scale' ? '⤢ <span>放大圖與縮小圖・' + SCALE_MODE_NAME[currentShape] + '</span>' : '△ <span>三角形的分類</span>';
   showPage('angle');
   angLoad();
 }
@@ -99,10 +101,10 @@ function angLoad() {
   gameQ = gamePool[gamePoolIdx];
   angAnswered = false;
   _hintUsed = false;
-  var isSide = gameQ.module === 'side', isCong = gameQ.module === 'congruent';
+  var isSide = gameQ.module === 'side', isCong = gameQ.module === 'congruent' || gameQ.module === 'scale';
   var svg = document.getElementById('ang-svg');
   svg.classList.toggle('hidden', isSide);
-  svg.setAttribute('viewBox', isCong ? '0 0 ' + CONG_W + ' ' + CONG_H : '0 0 ' + ANG_W + ' ' + ANG_H);
+  svg.setAttribute('viewBox', isCong ? '0 0 ' + CONG_W + ' ' + (gameQ.module === 'scale' ? SCALE_H : CONG_H) : '0 0 ' + ANG_W + ' ' + ANG_H);
   document.getElementById('side-grid').classList.toggle('hidden', !isSide);
   if (isSide) { sideLoad(); return; }
   if (isCong) { congLoad(); return; }
@@ -135,7 +137,7 @@ function _angMsg(html, cls) {
 
 function angHint() {
   if (!gameQ || angAnswered) return;
-  if (gameQ.module === 'congruent') { congHint(); return; }
+  if (gameQ.module === 'congruent' || gameQ.module === 'scale') { congHint(); return; }
   sfxTap();
   _hintUsed = true;
   angDraw(true, false);

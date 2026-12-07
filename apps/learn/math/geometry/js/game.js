@@ -35,7 +35,8 @@ var CATEGORIES = {
       { id: 'angle',    icon: '∠', title: '角的分類',     sub: '銳角・直角・鈍角' },
       { id: 'triangle', icon: '△', title: '三角形的分類', sub: '銳角・直角・鈍角三角形' },
       { id: 'side',     icon: '⟁', title: '等腰與正三角形', sub: '等腰・正・等腰直角三角形' },
-      { id: 'congruent', icon: '⧉', title: '全等圖形',     sub: '對應點・對應邊・對應角' }
+      { id: 'congruent', icon: '⧉', title: '全等圖形',     sub: '對應點・對應邊・對應角' },
+      { id: 'scale',     icon: '⤢', title: '放大圖與縮小圖', sub: '幾倍・對應邊長・對應角' }
     ]
   },
   measure: {
@@ -92,6 +93,8 @@ function _selectOpts(mod) {
     icon: function(k) { return SIDE_ICON[k]; }, label: function(k) { return SIDE_ASK[k]; } };
   if (mod === 'congruent') return { keys: CONG_MODES, page: '選擇種類', hint: '選擇要練習找對應點、對應邊還是對應角，還有題數',
     icon: function(k) { return CONG_MODE_ICON[k]; }, label: function(k) { return CONG_MODE_NAME[k]; } };
+  if (mod === 'scale') return { keys: SCALE_MODES, page: '選擇種類', hint: '選擇要練習哪一種題目，還有題數',
+    icon: function(k) { return SCALE_MODE_ICON[k]; }, label: function(k) { return SCALE_MODE_NAME[k]; } };
   return null;
 }
 

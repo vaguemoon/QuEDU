@@ -30,35 +30,45 @@ function _congNames() {
   return { a: pairs[0], b: shuffle(pairs[1]) };   /* 乙的字母打亂，點 A 不一定對到點 D */
 }
 
+/* 照三個角畫出三角形（隨機轉個方向），以重心為原點、最遠的頂點離重心 CONG_R */
+function _congRel(angs) {
+  var sin = angs.map(function(d) { return Math.sin(d * Math.PI / 180); });
+  var a0 = angs[0] * Math.PI / 180;
+  var raw = [{ x: 0, y: 0 }, { x: sin[2], y: 0 }, { x: Math.cos(a0) * sin[1], y: Math.sin(a0) * sin[1] }];
+  var r0 = _ri(0, 359) * Math.PI / 180;
+  raw = raw.map(function(p) { return { x: p.x * Math.cos(r0) - p.y * Math.sin(r0), y: -(p.x * Math.sin(r0) + p.y * Math.cos(r0)) }; });
+  var g = { x: (raw[0].x + raw[1].x + raw[2].x) / 3, y: (raw[0].y + raw[1].y + raw[2].y) / 3 };
+  var far = Math.max.apply(null, raw.map(function(p) { return Math.hypot(p.x - g.x, p.y - g.y); }));
+  return raw.map(function(p) { return { x: (p.x - g.x) * CONG_R / far, y: (p.y - g.y) * CONG_R / far }; });
+}
+
+/* 乙 = 甲（以重心為準）翻轉 → 旋轉 →（放大縮小）→ 移到右邊；提示動畫照同一個式子內插。放大縮小圖也共用 */
+function _congFinish(q) {
+  q.flip = Math.random() < 0.3;
+  /* 換算成 -180～180 度，提示動畫才會往近的那邊轉，不會繞一大圈 */
+  q.rot = ((_ri(0, 11) * 30 + _ri(-10, 10)) % 360 + 540) % 360 - 180;
+  q.names = _congNames();
+  q.A = _congPlace(q, 0);
+  q.B = _congPlace(q, 1);
+  var i = _ri(0, 2), j = (i + _ri(1, 2)) % 3;
+  if (q.kind === 'point' || q.kind === 'angle' || q.kind === 'deg') q.ask = i;
+  else q.ask = [Math.min(i, j), Math.max(i, j)];   /* 邊用兩個頂點表示 */
+  return q;
+}
+
 function _makeCongQ(kind) {
   /* 三個角兩兩差 15 度以上，才看得出哪個角對哪個角；三成是直角三角形（比照課本第 4 題） */
   var angs = shuffle(_sideAngles(Math.random() < 0.3 ? 'right' : 'scalene'));
   var sin = angs.map(function(d) { return Math.sin(d * Math.PI / 180); });
   var k = (_ri(40, 80) / 10) / Math.max.apply(null, sin);
   var lens = sin.map(function(s) { return Math.round(s * k * 10) / 10; });   /* 邊 i 是頂點 i 對面的邊 */
-  var c2 = sin[1] * k, a0 = angs[0] * Math.PI / 180;
-  var raw = [{ x: 0, y: 0 }, { x: sin[2] * k, y: 0 }, { x: Math.cos(a0) * c2, y: Math.sin(a0) * c2 }];
-  var r0 = _ri(0, 359) * Math.PI / 180;
-  raw = raw.map(function(p) { return { x: p.x * Math.cos(r0) - p.y * Math.sin(r0), y: -(p.x * Math.sin(r0) + p.y * Math.cos(r0)) }; });
-  var g = { x: (raw[0].x + raw[1].x + raw[2].x) / 3, y: (raw[0].y + raw[1].y + raw[2].y) / 3 };
-  var far = Math.max.apply(null, raw.map(function(p) { return Math.hypot(p.x - g.x, p.y - g.y); }));
-  var rel = raw.map(function(p) { return { x: (p.x - g.x) * CONG_R / far, y: (p.y - g.y) * CONG_R / far }; });
-  /* 乙 = 甲（以重心為準）翻轉 → 旋轉 → 移到右邊；提示動畫照同一個式子內插 */
-  var flip = Math.random() < 0.3;
-  /* 換算成 -180～180 度，提示動畫才會往近的那邊轉，不會繞一大圈 */
-  var rot = ((_ri(0, 11) * 30 + _ri(-10, 10)) % 360 + 540) % 360 - 180;
-  var q = { module: 'congruent', kind: kind, angs: angs, lens: lens, rel: rel, flip: flip, rot: rot, names: _congNames() };
-  q.A = _congPlace(q, 0);
-  q.B = _congPlace(q, 1);
-  var i = _ri(0, 2), j = (i + _ri(1, 2)) % 3;
-  if (kind === 'point' || kind === 'angle' || kind === 'deg') q.ask = i;
-  else q.ask = [Math.min(i, j), Math.max(i, j)];   /* 邊用兩個頂點表示 */
-  return q;
+  return _congFinish({ module: 'congruent', kind: kind, angs: angs, lens: lens, rel: _congRel(angs) });
 }
 
-/* 提示動畫分三步，一次只做一件事：先移過去、再翻面（有翻的話）、最後轉；回傳每段的毫秒數（含停頓） */
+/* 提示動畫一次只做一件事：先移過去、再翻面（有翻的話）、再轉、最後放大縮小（放大縮小圖才有）；回傳每段的毫秒數（含停頓） */
 function _congSteps(q) {
-  return [1400, 300, q.flip ? 1100 : 0, q.flip ? 300 : 0, Math.max(700, Math.abs(q.rot) / 90 * 1200)];
+  var sz = q.sa && q.sa !== q.sb;
+  return [1400, 300, q.flip ? 1100 : 0, q.flip ? 300 : 0, Math.max(700, Math.abs(q.rot) / 90 * 1200), sz ? 300 : 0, sz ? 1300 : 0];
 }
 
 function _congEase(s) { s = Math.max(0, Math.min(1, s)); return 0.5 - Math.cos(s * Math.PI) / 2; }
@@ -69,10 +79,12 @@ function _congPlace(q, t) {
   var mv = _congEase(at / d[0]);
   var fl = d[2] ? _congEase((at - d[0] - d[1]) / d[2]) : 0;
   var rt = _congEase((at - d[0] - d[1] - d[2] - d[3]) / d[4]);
+  var sz = d[6] ? _congEase((at - d[0] - d[1] - d[2] - d[3] - d[4] - d[5]) / d[6]) : 0;
+  var m = q.sa ? q.sa + (q.sb - q.sa) * sz : 1;   /* 放大縮小圖：甲、乙各自的大小倍率 */
   var th = q.rot * rt * Math.PI / 180, fy = q.flip ? 1 - 2 * fl : 1;
-  var c = { x: CONG_CA.x + (CONG_CB.x - CONG_CA.x) * mv, y: CONG_CA.y };
+  var c = { x: CONG_CA.x + (CONG_CB.x - CONG_CA.x) * mv, y: q.cy || CONG_CA.y };
   return q.rel.map(function(p) {
-    var x = p.x, y = p.y * fy;
+    var x = p.x * m, y = p.y * fy * m;
     return { x: c.x + x * Math.cos(th) - y * Math.sin(th), y: c.y + x * Math.sin(th) + y * Math.cos(th) };
   });
 }
@@ -90,6 +102,7 @@ function _congSideName(names, ij) { return [names[ij[0]], names[ij[1]]].sort().j
 
 /* 題目、選項、答案；len/deg 問的是乙，其他問的是甲 */
 function _congText(q) {
+  if (q.module === 'scale' && SCALE_OWN[q.kind]) return _scaleText(q);
   var a = q.names.a, b = q.names.b;
   if (q.kind === 'point') return { ask: '點 ' + a[q.ask] + ' 的對應點是哪一點？',
     opts: b.slice().sort().map(function(n) { return { k: n, html: '點 ' + n }; }), ans: b[q.ask] };
@@ -110,11 +123,12 @@ function _congText(q) {
 }
 
 function _congExplain(q) {
-  var a = q.names.a, b = q.names.b;
-  var move = q.flip ? '把甲<b>翻過來</b>再轉一轉，' : '把甲轉一轉，';
+  if (q.module === 'scale' && SCALE_OWN[q.kind]) return _scaleExplain(q);
+  var a = q.names.a, b = q.names.b, sc = q.module === 'scale';
+  var move = (q.flip ? '把甲<b>翻過來</b>再轉一轉，' : '把甲轉一轉，') + (sc ? _scaleDo(q) + '，' : '');
   if (q.kind === 'point') return move + '可以疊到乙上：點 ' + a[q.ask] + ' 疊在<b>點 ' + b[q.ask] + '</b> 上。';
   if (q.kind === 'angle') return move + '可以疊到乙上：∠' + a[q.ask] + ' 疊在 <b>∠' + b[q.ask] + '</b> 上，對應角一樣大。';
-  if (q.kind === 'side') return move + '可以疊到乙上：' + _ovl(_congSideName(a, q.ask)) + ' 疊在 <b>' + _ovl(_congSideName(b, q.ask)) + '</b> 上，對應邊一樣長。';
+  if (q.kind === 'side') return move + '可以疊到乙上：' + _ovl(_congSideName(a, q.ask)) + ' 疊在 <b>' + _ovl(_congSideName(b, q.ask)) + '</b> 上' + (sc ? '。' : '，對應邊一樣長。');
   if (q.kind === 'len') {
     var opp = 3 - q.ask[0] - q.ask[1];
     return _ovl(_congSideName(b, q.ask)) + ' 的對應邊是 ' + _ovl(_congSideName(a, q.ask)) + '，對應邊一樣長，所以是 <b>' + q.lens[opp] + ' 公分</b>。';
@@ -143,8 +157,9 @@ function congLoad() {
 function congHint() {
   sfxTap();
   _hintUsed = true;
-  _angMsg(gameQ.flip ? '甲要<b>翻過來</b>再轉一轉，才疊得上乙。看看甲的每個點落在哪裡。'
-    : '把甲轉一轉、移過去，疊到乙上面。看看甲的每個點落在哪裡。', 'ang-msg--hint');
+  var sc = gameQ.module === 'scale' ? '、' + _scaleDo(gameQ) : '';
+  _angMsg(gameQ.flip ? '甲要<b>翻過來</b>再轉一轉' + sc + '，才疊得上乙。看看甲的每個點落在哪裡。'
+    : '把甲轉一轉' + sc + '、移過去，疊到乙上面。看看甲的每個點落在哪裡。', 'ang-msg--hint');
   var q = gameQ, t0 = performance.now();
   var total = _congSteps(q).reduce(function(x, y) { return x + y; }, 0);
   cancelAnimationFrame(_congAnim);
@@ -192,10 +207,10 @@ function congChoose(k) {
 function _congCentroid(P) { return { x: (P[0].x + P[1].x + P[2].x) / 3, y: (P[0].y + P[1].y + P[2].y) / 3 }; }
 
 /* 頂點名稱放在三角形外面（從重心往外推） */
-function _congVertexNames(svg, P, names, cls, inward) {
+function _congVertexNames(svg, P, names, cls, off) {
   var G = _congCentroid(P);
   P.forEach(function(V, i) {
-    var d = _norm({ x: V.x - G.x, y: V.y - G.y }), r = inward ? -22 : 18;
+    var d = _norm({ x: V.x - G.x, y: V.y - G.y }), r = off || 18;
     var t = _el('text', { x: V.x + d.x * r, y: V.y + d.y * r + 6, 'class': cls }, svg);
     t.textContent = names[i];
   });
@@ -232,7 +247,7 @@ function _congSideNums(svg, P, lens) {
 /* 標出問的點／邊／角（揭曉時甲、乙兩邊都標） */
 function _congMark(svg, P, q) {
   if (q.kind === 'point') { _el('circle', { cx: P[q.ask].x, cy: P[q.ask].y, r: 7, 'class': 'cong-hi-dot' }, svg); return; }
-  if (q.kind === 'side' || q.kind === 'len') {
+  if (q.kind === 'side' || q.kind === 'len' || q.kind === 'ratio') {
     var A = P[q.ask[0]], B = P[q.ask[1]];
     _el('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, 'class': 'cong-hi-line' }, svg);
     return;
@@ -256,11 +271,12 @@ function congDraw(reveal, ghost) {
   _el('polygon', { points: q.B.map(_pt).join(' '), 'class': 'cong-tri cong-tri--b' }, svg);
 
   /* 問「幾公分／幾度」時，甲標上三邊長／三個角的度數 */
-  if (q.kind === 'len') _congSideNums(svg, q.A, q.lens);
+  if (q.kind === 'len' || q.kind === 'ratio') _congSideNums(svg, q.A, q.lens);
+  if (q.kind === 'ratio') _congSideNums(svg, q.B, q.lensB);   /* 放大幾倍：兩個都標邊長 */
   if (q.kind === 'deg') _congAngleNums(svg, q.A, q.angs);
-  /* 問甲的點邊角時先標甲；問乙的幾公分幾度時先標乙；揭曉後兩邊都標 */
+  /* 問甲的點邊角時先標甲；問乙的幾公分幾度時先標乙；問幾倍時揭曉才標拿來比的那組邊；揭曉後兩邊都標 */
   var askB = q.kind === 'len' || q.kind === 'deg';
-  if (reveal || !askB) _congMark(svg, q.A, q);
+  if (reveal || (!askB && q.kind !== 'ratio')) _congMark(svg, q.A, q);
   if (reveal || askB) _congMark(svg, q.B, q);
 
   _congVertexNames(svg, q.A, a, 'cong-name');
@@ -269,6 +285,7 @@ function congDraw(reveal, ghost) {
   if (ghost != null) {
     var G = _congPlace(q, ghost);
     _el('polygon', { points: G.map(_pt).join(' '), 'class': 'cong-ghost' }, svg);
-    _congVertexNames(svg, G, a, 'cong-ghost-name', true);
+    /* 分身的字母放裡面，才不會跟乙的字母重疊；放大縮小圖的小三角形裡面放不下，改放在乙的字母更外面 */
+    _congVertexNames(svg, G, a, 'cong-ghost-name', q.module === 'scale' ? 38 : -22);
   }
 }
