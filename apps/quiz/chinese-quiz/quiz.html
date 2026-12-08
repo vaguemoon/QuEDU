@@ -229,7 +229,11 @@ function speakQuestion(qIdx) {
   parts.length === 1 ? _speak(text, null) : _speakParts(parts, 0);
 }
 
+/* 填空題在空格切開後，可能剩下只有標點的段落（空格在句尾時只剩「。」），
+   或開頭帶標點（「，所以…」）；單獨一個標點會被唸成「句號」「逗號」，打亂聽題節奏 */
 function _speak(text, onEnd) {
+  text = String(text).replace(/^[\s\p{P}\p{S}]+/u, '');
+  if (!/[\p{L}\p{N}]/u.test(text)) { if (onEnd) onEnd(); return; }
   var utt  = new SpeechSynthesisUtterance(text.trim());
   utt.lang = 'zh-TW';
   if (_zhVoice) utt.voice = _zhVoice;
@@ -241,7 +245,7 @@ function _speak(text, onEnd) {
 function _speakParts(parts, idx) {
   if (idx >= parts.length) return;
   var part   = parts[idx].trim();
-  var isLast = idx === parts.length - 1;
+  var isLast = idx === parts.length - 1 || !parts.slice(idx + 1).some(function(p) { return /[\p{L}\p{N}]/u.test(p); });
   var next   = function() {
     if (!isLast) setTimeout(function(){ _speakParts(parts, idx + 1); }, 500);
   };
