@@ -11,8 +11,8 @@
  *   一題可以有不只一種列法（果汁：(48 − 12) − 8 或 48 − (12 + 8)），樣板 sts 的第一個是主要列法、後面是其他列法，寫哪一種都算對；
  *   「先算、再算、合併」第一行寫了哪一種，後面兩行就照那一種。
  * 算式用鍵盤一個一個符號輸入（tokens），比對時去掉空白直接比字串，所以不會有浮點或運算順序的問題。
- * 練習：一定要自己寫對才能下一題；同一行第一次錯給方法提示，再錯給那一行的寫法（還是要自己寫）。
- * 測驗：每題一次機會，錯的公布解法、下一輪重考，第一輪答對九成以上該程度標「測驗通過」。
+ * 練習：一定要自己寫對才能下一題；同一行第一次錯給方法提示，再錯用圖解動畫演那一行（還是要自己寫）。
+ * 測驗：每題一次機會，錯的用圖解動畫公布解法（combine-pic.js）、下一輪重考，第一輪答對九成以上該程度標「測驗通過」。
  * 進度存 students/{id}/progress/combine（totalCorrect、status.{item_level}）。
  * 依賴：shared.js（quApp、sfxCorrect、sfxWrong、sfxCelebrate、showToast、escHtml）；答案不唸出來
  */
@@ -50,9 +50,10 @@ function calc(a, op, b) {
 }
 
 /* ══ 題目樣板 ══
-   S(a, op1, b, side, op2, c, 先算的意思, 再算的意思)：
-   side 'L' → (a op1 b) op2 c；side 'R' → c op2 (a op1 b) */
-function S(a, op1, b, side, op2, c, m1, m2) { return { a: a, op1: op1, b: b, side: side, op2: op2, c: c, m1: m1, m2: m2 }; }
+   S(a, op1, b, side, op2, c, 先算的意思, 再算的意思, 圖解)：
+   side 'L' → (a op1 b) op2 c；side 'R' → c op2 (a op1 b)
+   圖解 p(r)：回傳 [先算的圖, 再算的圖]（r＝先算出來的數），寫法見 combine-pic.js */
+function S(a, op1, b, side, op2, c, m1, m2, p) { return { a: a, op1: op1, b: b, side: side, op2: op2, c: c, m1: m1, m2: m2, p: p }; }
 function N(x) { return '<span class="cb-num" data-num="' + x + '">' + x + '</span>'; }
 var NAMES = ['小安', '小樂', '小宇', '小晴', '阿明', '小芸'];
 
@@ -60,82 +61,109 @@ var TPL = {
   as: [
     function() { var a = ri(30, 90), b = ri(10, 40), c = ri(20, a + b - 5);
       return { icon: '🥤', unit: '杯', text: '冰箱裡原有 ' + N(a) + ' 杯綠豆沙，又放進 ' + N(b) + ' 杯，賣掉 ' + N(c) + ' 杯後，冰箱裡還剩下多少杯綠豆沙？',
-        sts: [S(a, '+', b, 'L', '−', c, '冰箱裡一共有幾杯', '賣掉後還剩幾杯')] }; },
+        sts: [S(a, '+', b, 'L', '−', c, '冰箱裡一共有幾杯', '賣掉後還剩幾杯', function(r) {
+          return [PIC.join(pq(a, '🥤', '杯'), pq(b, '🥤', '杯', { lab: '放進' })), PIC.take(cr(pq(r, '🥤', '杯')), pq(c, '🥤', '杯'), '賣掉')]; })] }; },
     function() { var a = ri(100, 300), b = ri(10, a - 50), c = ri(10, 60);
       return { icon: '📚', unit: '本', text: '書架上原有 ' + N(a) + ' 本書，借出 ' + N(b) + ' 本後，又放進 ' + N(c) + ' 本，書架上現在有幾本書？',
-        sts: [S(a, '−', b, 'L', '+', c, '借出後剩幾本', '放進後有幾本')] }; },
+        sts: [S(a, '−', b, 'L', '+', c, '借出後剩幾本', '放進後有幾本', function(r) {
+          return [PIC.take(pq(a, '📚', '本'), pq(b, '📚', '本'), '借出'), PIC.join(cr(pq(r, '📚', '本')), pq(c, '📚', '本', { lab: '放進' }))]; })] }; },
     function() { var a = ri(8, 25) * 50, b = ri(2, 8) * 25, c = (Math.floor((a - b) / 500) + 1) * 500;
       return { icon: '🍲', unit: '元', text: '一個湯鍋原價 ' + N(a) + ' 元，打折後比原價便宜了 ' + N(b) + ' 元，媽媽付了 ' + N(c) + ' 元，會找回多少元？',
-        sts: [S(a, '−', b, 'R', '−', c, '打折後的價錢', '找回多少元')] }; },
+        sts: [S(a, '−', b, 'R', '−', c, '打折後的價錢', '找回多少元', function(r) {
+          return [PIC.take(pq(a, '🍲', '元'), pq(b, '🏷️', '元'), '便宜'), PIC.take(pq(c, '💵', '元', { lab: '付' }), cr(pq(r, '🍲', '元')), '湯鍋')]; })] }; },
     function() { var a = ri(30, 60), b = ri(5, 15), c = ri(5, 15);
       return { icon: '🧃', unit: '瓶', text: '一箱果汁有 ' + N(a) + ' 瓶，阿姨拿走 ' + N(b) + ' 瓶，媽媽拿走 ' + N(c) + ' 瓶，還剩下幾瓶果汁？',
-        sts: [S(a, '−', b, 'L', '−', c, '阿姨拿走後剩幾瓶', '媽媽再拿走後剩幾瓶'),
-              S(b, '+', c, 'R', '−', a, '兩人一共拿走幾瓶', '還剩下幾瓶')] }; },
+        sts: [S(a, '−', b, 'L', '−', c, '阿姨拿走後剩幾瓶', '媽媽再拿走後剩幾瓶', function(r) {
+                return [PIC.take(pq(a, '🧃', '瓶'), pq(b, '🧃', '瓶'), '阿姨'), PIC.take(cr(pq(r, '🧃', '瓶')), pq(c, '🧃', '瓶'), '媽媽')]; }),
+              S(b, '+', c, 'R', '−', a, '兩人一共拿走幾瓶', '還剩下幾瓶', function(r) {
+                return [PIC.join(pq(b, '🧃', '瓶', { lab: '阿姨' }), pq(c, '🧃', '瓶', { lab: '媽媽' })), PIC.take(pq(a, '🧃', '瓶'), cr(pq(r, '🧃', '瓶')), '拿走')]; })] }; },
     function() { var a = ri(20, 45), b = ri(5, a - 8), c = ri(3, 20);
       return { icon: '🚌', unit: '人', text: '公車上原有 ' + N(a) + ' 人，到站後下車 ' + N(b) + ' 人，又上車 ' + N(c) + ' 人，現在車上有幾人？',
-        sts: [S(a, '−', b, 'L', '+', c, '下車後剩幾人', '上車後有幾人')] }; },
+        sts: [S(a, '−', b, 'L', '+', c, '下車後剩幾人', '上車後有幾人', function(r) {
+          return [PIC.take(pq(a, '🧑', '人'), pq(b, '🧑', '人'), '下車'), PIC.join(cr(pq(r, '🧑', '人')), pq(c, '🧑', '人', { lab: '上車' }))]; })] }; },
     function() { var a = ri(120, 500), b = ri(20, a - 50), n = pick(NAMES);
       return { icon: '🐷', unit: '元', text: n + '存了 ' + N(a) + ' 元，弟弟存的比' + n + '少 ' + N(b) + ' 元，兩人一共存了多少元？',
-        sts: [S(a, '−', b, 'R', '+', a, '弟弟存了多少元', '兩人一共存了多少元')] }; },
+        sts: [S(a, '−', b, 'R', '+', a, '弟弟存了多少元', '兩人一共存了多少元', function(r) {
+          return [PIC.cmp(pq(a, '🐷', '元'), pq(b, '🐷', '元'), '🧒 ' + n, '👦 弟弟'),
+                  PIC.join(pq(a, '🐷', '元', { lab: n }), cr(pq(r, '🐷', '元', { lab: '弟弟' })))]; })] }; },
     function() { var a = ri(60, 250), b = ri(15, 60), c = a + b < 450 ? 500 : 1000;
       return { icon: '📖', unit: '元', text: pick(NAMES) + '買了一本 ' + N(a) + ' 元的故事書和一枝 ' + N(b) + ' 元的筆，付了 ' + N(c) + ' 元，可以找回多少元？',
-        sts: [S(a, '+', b, 'R', '−', c, '書和筆一共多少元', '找回多少元'),
-              S(c, '−', a, 'L', '−', b, '付的錢先扣掉書的錢', '再扣掉筆的錢')] }; }
+        sts: [S(a, '+', b, 'R', '−', c, '書和筆一共多少元', '找回多少元', function(r) {
+                return [PIC.join(pq(a, '📖', '元'), pq(b, '🖊️', '元'), '🛍️'), PIC.take(pq(c, '💵', '元', { lab: '付' }), cr(pq(r, '🛍️', '元')), '書和筆')]; }),
+              S(c, '−', a, 'L', '−', b, '付的錢先扣掉書的錢', '再扣掉筆的錢', function(r) {
+                return [PIC.take(pq(c, '💵', '元', { lab: '付' }), pq(a, '📖', '元'), '書'), PIC.take(cr(pq(r, '💵', '元')), pq(b, '🖊️', '元'), '筆')]; })] }; }
   ],
   md: [
     function() { var p = ri(8, 15), n = ri(3, 9), e = ri(5, 20);
       return { icon: '✏️', unit: '元', text: '鉛筆 1 枝 ' + N(p) + ' 元，橡皮擦 1 個 ' + N(e) + ' 元。' + pick(NAMES) + '買 ' + N(n) + ' 枝鉛筆和 1 個橡皮擦，共要多少元？',
-        sts: [S(p, '×', n, 'L', '+', e, n + ' 枝鉛筆多少元', '再加上橡皮擦的錢')] }; },
+        sts: [S(p, '×', n, 'L', '+', e, n + ' 枝鉛筆多少元', '再加上橡皮擦的錢', function(r) {
+          return [PIC.mul(pq(p, '✏️', '元'), n), PIC.join(cr(pq(r, '✏️', '元')), pq(e, '🧽', '元'), '🛍️')]; })] }; },
     function() { var p = ri(8, 20), e = ri(5, 15), n = ri(3, 8);
       return { icon: '🎁', unit: '元', text: '老師把 1 枝 ' + N(p) + ' 元的鉛筆和 1 個 ' + N(e) + ' 元的橡皮擦包成 1 組，' + pick(NAMES) + '買 ' + N(n) + ' 組，共要多少元？',
-        sts: [S(p, '+', e, 'L', '×', n, '1 組多少元', n + ' 組多少元')] }; },
+        sts: [S(p, '+', e, 'L', '×', n, '1 組多少元', n + ' 組多少元', function(r) {
+          return [PIC.join(pq(p, '✏️', '元'), pq(e, '🧽', '元'), '🎁'), PIC.mul(cr(pq(r, '🎁', '元')), n)]; })] }; },
     function() { var a = ri(12, 45), n = ri(6, 25), c = a * n < 450 ? 500 : 1000;
       return { icon: '🍊', unit: '元', text: '媽媽付 ' + N(c) + ' 元，買 ' + N(n) + ' 顆橘子，每顆 ' + N(a) + ' 元，可以找回多少元？',
-        sts: [S(a, '×', n, 'R', '−', c, '橘子一共多少元', '找回多少元')] }; },
+        sts: [S(a, '×', n, 'R', '−', c, '橘子一共多少元', '找回多少元', function(r) {
+          return [PIC.mul(pq(a, '🍊', '元'), n), PIC.take(pq(c, '💵', '元', { lab: '付' }), cr(pq(r, '🍊', '元')), '橘子')]; })] }; },
     function() { var n = ri(3, 6), w = ri(15, 60) * n;
       return { icon: '⚖️', unit: '公克', text: '秤上有 ' + N(n) + ' 顆一樣重的球，秤面顯示 ' + N(w) + ' 公克，再放 1 顆相同的球，秤面上會顯示多少公克？',
-        sts: [S(w, '÷', n, 'R', '+', w, '1 顆球多重', '再放 1 顆後多重')] }; },
+        sts: [S(w, '÷', n, 'R', '+', w, '1 顆球多重', '再放 1 顆後多重', function(r) {
+          return [PIC.deal(pq(w, '⚖️', '公克'), n, '⚽'), PIC.join(pq(w, '⚖️', '公克'), cr(pq(r, '⚽', '公克', { lab: '再放' })), '⚖️')]; })] }; },
     function() { var n = ri(3, 6), w = ri(15, 60) * n;
       return { icon: '⚖️', unit: '公克', text: '秤上有 ' + N(n) + ' 顆一樣重的球，秤面顯示 ' + N(w) + ' 公克，拿走 1 顆，秤面上會顯示多少公克？',
-        sts: [S(w, '÷', n, 'R', '−', w, '1 顆球多重', '拿走 1 顆後多重')] }; },
+        sts: [S(w, '÷', n, 'R', '−', w, '1 顆球多重', '拿走 1 顆後多重', function(r) {
+          return [PIC.deal(pq(w, '⚖️', '公克'), n, '⚽'), PIC.take(pq(w, '⚖️', '公克'), cr(pq(r, '⚽', '公克')), '拿走')]; })] }; },
     function() { var k = ri(4, 9), boxes = ri(30, 90), s = ri(10, boxes - 8);
       return { icon: '🍅', unit: '箱', text: '農場採收 ' + N(k * boxes) + ' 公斤的番茄，每 ' + N(k) + ' 公斤裝成一箱，賣掉 ' + N(s) + ' 箱後，還剩下幾箱？',
-        sts: [S(k * boxes, '÷', k, 'L', '−', s, '一共裝成幾箱', '賣掉後剩幾箱')] }; },
+        sts: [S(k * boxes, '÷', k, 'L', '−', s, '一共裝成幾箱', '賣掉後剩幾箱', function(r) {
+          return [PIC.meas(pq(k * boxes, '🍅', '公斤'), k, '📦', '箱'), PIC.take(cr(pq(r, '📦', '箱')), pq(s, '📦', '箱'), '賣掉')]; })] }; },
     function() { var n = ri(3, 6), price = ri(12, 30), d = ri(2, 9), m = n * price - d;
       return { icon: '🍦', unit: '元', text: pick(NAMES) + '有 ' + N(m) + ' 元，想買 ' + N(n) + ' 枝一樣的冰棒，還不夠 ' + N(d) + ' 元，1 枝冰棒多少元？',
-        sts: [S(m, '+', d, 'L', '÷', n, n + ' 枝冰棒要多少元', '1 枝多少元')] }; },
+        sts: [S(m, '+', d, 'L', '÷', n, n + ' 枝冰棒要多少元', '1 枝多少元', function(r) {
+          return [PIC.join(pq(m, '👛', '元', { lab: '有' }), pq(d, '💰', '元', { lab: '不夠' }), '💰'), PIC.deal(cr(pq(r, '💰', '元')), n, '🍦')]; })] }; },
     function() { var p = ri(20, 60), d = ri(2, 9), n = ri(3, 8);
       return { icon: '🍐', unit: '元', text: '芭樂 1 顆原價 ' + N(p) + ' 元，今天每顆減價 ' + N(d) + ' 元，買 ' + N(n) + ' 顆要付多少元？',
-        sts: [S(p, '−', d, 'L', '×', n, '減價後 1 顆多少元', n + ' 顆多少元')] }; }
+        sts: [S(p, '−', d, 'L', '×', n, '減價後 1 顆多少元', n + ' 顆多少元', function(r) {
+          return [PIC.take(pq(p, '🍐', '元'), pq(d, '🏷️', '元'), '減價'), PIC.mul(cr(pq(r, '🍐', '元')), n)]; })] }; }
   ],
   mm: [
     function() { var a = ri(15, 45), k = ri(4, 8), n = ri(2, 6);
       return { icon: '🍩', unit: '元', text: '甜甜圈每個 ' + N(a) + ' 元，1 盒裝 ' + N(k) + ' 個，爸爸買了 ' + N(n) + ' 盒，共要付多少元？',
-        sts: [S(a, '×', k, 'L', '×', n, '1 盒多少元', n + ' 盒多少元'),
-              S(k, '×', n, 'R', '×', a, '一共有幾個甜甜圈', '一共多少元')] }; },
+        sts: [S(a, '×', k, 'L', '×', n, '1 盒多少元', n + ' 盒多少元', function(r) {
+                return [PIC.mul(pq(a, '🍩', '元'), k, '📦'), PIC.mul(cr(pq(r, '📦', '元')), n)]; }),
+              S(k, '×', n, 'R', '×', a, '一共有幾個甜甜圈', '一共多少元', function(r) {
+                return [PIC.mul(pq(k, '🍩', '個'), n), PIC.mul(pq(a, '🍩', '元'), r, '🍩', true)]; })] }; },
     function() { var a = ri(6, 15), k = ri(4, 8), ms = divisors(a * k, 2, 12).filter(function(d) { return d !== k; });
       if (!ms.length) return null;
       var m = pick(ms);
       return { icon: '🎀', unit: '公分', text: '藍色彩帶 ' + N(k) + ' 段，每段 ' + N(a) + ' 公分，接起來和 ' + N(m) + ' 段橘色彩帶一樣長。1 段橘色彩帶長幾公分？',
-        sts: [S(a, '×', k, 'L', '÷', m, k + ' 段藍色彩帶共長幾公分', '1 段橘色彩帶多長')] }; },
+        sts: [S(a, '×', k, 'L', '÷', m, k + ' 段藍色彩帶共長幾公分', '1 段橘色彩帶多長', function(r) {
+          return [PIC.mul(pq(a, '🟦', '公分'), k), PIC.deal(cr(pq(r, '🟦', '公分')), m, '🟧')]; })] }; },
     function() { var n = ri(3, 8), per = ri(8, 30), k = ri(2, n - 1);
       return { icon: '🎗️', unit: '公分', text: '一條 ' + N(n * per) + ' 公分的彩帶，平分成 ' + N(n) + ' 段，其中 ' + N(k) + ' 段合起來長幾公分？',
-        sts: [S(n * per, '÷', n, 'L', '×', k, '1 段多長', k + ' 段合起來多長')] }; },
+        sts: [S(n * per, '÷', n, 'L', '×', k, '1 段多長', k + ' 段合起來多長', function(r) {
+          return [PIC.deal(pq(n * per, '🎗️', '公分'), n, '✂️'), PIC.mul(cr(pq(r, '🎗️', '公分')), k)]; })] }; },
     function() { var n = ri(3, 8), per = ri(20, 150), w = ri(2, 6) * 10;
       return { icon: '📦', unit: '公克', text: '老師把 ' + N(n * per) + ' 本手冊平分裝進 ' + N(n) + ' 個紙箱，一本手冊重 ' + N(w) + ' 公克，每個紙箱裡的手冊共重多少公克？',
-        sts: [S(n * per, '÷', n, 'R', '×', w, '1 箱裝幾本', '1 箱的手冊多重')] }; },
+        sts: [S(n * per, '÷', n, 'R', '×', w, '1 箱裝幾本', '1 箱的手冊多重', function(r) {
+          return [PIC.deal(pq(n * per, '📘', '本'), n, '📦'), PIC.mul(pq(w, '📘', '公克'), r, '📦', true)]; })] }; },
     function() { var g = ri(3, 6), groups = ri(4, 9), per = ri(5, 20);
       return { icon: '🎨', unit: '張', text: '全班有 ' + N(g * groups) + ' 個人，每 ' + N(g) + ' 個人一組，老師把 ' + N(per * groups) + ' 張色紙平分給各組，一組可以得到幾張？',
-        sts: [S(g * groups, '÷', g, 'R', '÷', per * groups, '全班分成幾組', '一組幾張')] }; },
+        sts: [S(g * groups, '÷', g, 'R', '÷', per * groups, '全班分成幾組', '一組幾張', function(r) {
+          return [PIC.meas(pq(g * groups, '🧑', '人'), g, '👥', '組'), PIC.deal(pq(per * groups, '📄', '張'), r, '👥', true)]; })] }; },
     function() { var k = ri(2, 4), m = ri(4, 12), P = ri(8, 25) * m * k;
       return { icon: '🧻', unit: '元', text: '衛生紙 ' + N(k) + ' 串特價 ' + N(P) + ' 元，每串有 ' + N(m) + ' 包，一包衛生紙多少元？',
-        sts: [S(P, '÷', k, 'L', '÷', m, '1 串多少元', '1 包多少元'),
-              S(m, '×', k, 'R', '÷', P, '一共有幾包', '1 包多少元')] }; },
+        sts: [S(P, '÷', k, 'L', '÷', m, '1 串多少元', '1 包多少元', function(r) {
+                return [PIC.deal(pq(P, '💰', '元'), k, '🧻'), PIC.deal(cr(pq(r, '💰', '元')), m, '🧻')]; }),
+              S(m, '×', k, 'R', '÷', P, '一共有幾包', '1 包多少元', function(r) {
+                return [PIC.mul(pq(m, '🧻', '包'), k), PIC.deal(pq(P, '💰', '元'), r, '🧻', true)]; })] }; },
     function() { var n = ri(2, 6), v = ri(2, 9) * 100, ks = divisors(v * n, 3, 9).filter(function(d) { return d !== n; });
       if (!ks.length) return null;
       var k = pick(ks);
       return { icon: '🥛', unit: '毫升', text: '媽媽買了 ' + N(n) + ' 瓶果汁，每瓶 ' + N(v) + ' 毫升，全部平分到 ' + N(k) + ' 個杯子，每個杯子有多少毫升？',
-        sts: [S(v, '×', n, 'L', '÷', k, '全部有多少毫升', '每杯多少毫升')] }; }
+        sts: [S(v, '×', n, 'L', '÷', k, '全部有多少毫升', '每杯多少毫升', function(r) {
+          return [PIC.mul(pq(v, '🧃', '毫升'), n), PIC.deal(cr(pq(r, '🧃', '毫升')), k, '🥛')]; })] }; }
   ]
 };
 
@@ -465,7 +493,10 @@ function onWrong(q, L, why) {
   if (round.mode === 'practice') {
     if (L.k === 'all' && q.item !== 'direct') q.link = true;   // 把再算裡先算出來的數框起來
     renderArea();
-    showFeedback(L.tries === 1 ? 'hint' : 'bad', L.tries === 1 ? head : head + '，看看怎麼寫，再自己寫一次', L.tries === 1 ? hintHtml(q, L, why) : lineAnswerHtml(q, L.k));
+    if (L.tries === 1) { showFeedback('hint', head, hintHtml(q, L, why)); return; }
+    /* 再錯：用圖演一次這一行是怎麼來的（合併那一行連先算、再算一起演） */
+    showFeedback('bad', head + '，看看圖，再自己寫一次', picHtml());
+    picStart(q, L.k);
     return;
   }
   /* 測驗答錯：公布整題的解法，錯的下一輪重考 */
@@ -474,7 +505,8 @@ function onWrong(q, L, why) {
   fillAnswers(q);
   renderArea();
   setKeypad(false);
-  showFeedback('bad', (why === 'other' ? '' : head + '　') + '答案是 ' + ROf(st) + ' ' + q.unit, solutionHtml(q), true);
+  showFeedback('bad', (why === 'other' ? '' : head + '　') + '答案是 ' + ROf(st) + ' ' + q.unit, picHtml(), true);
+  picStart(q, 'all');
   round.totalAnswered++;
 }
 
@@ -531,7 +563,8 @@ function lineAnswerHtml(q, k) {
   if (k === 's2') return '再算 ' + fx(s2Forms(st)[0] + '=' + ROf(st)) + '（' + escHtml(st.m2) + '）';
   return '合併 ' + fx(allForms(st)[0] + '=' + ROf(st));
 }
-function solutionHtml(q) {
+/* 沒有圖解的樣板才用文字（combine-pic.js 的 picStart 會退回這個） */
+function solutionText(q) {
   return ['s1', 's2', 'all'].map(function(k) { return lineAnswerHtml(q, k); }).join('<br>');
 }
 
@@ -590,6 +623,7 @@ function setKeypad(on) {
   document.querySelectorAll('#keypad .key').forEach(function(k) { k.disabled = !on; });
 }
 function hideFeedback() {
+  picStop();
   document.getElementById('feedback').classList.add('hidden');
   document.getElementById('btn-next').classList.add('hidden');
 }

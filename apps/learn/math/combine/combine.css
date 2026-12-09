@@ -198,6 +198,86 @@ button { touch-action: manipulation; }
   background: var(--grad-btn); color: var(--white); font-size: 1.15rem; font-weight: 900; cursor: pointer; font-family: inherit;
 }
 
+/* ── 圖解動畫（combine-pic.js）：實物卡片演先算、再算，最後合併 ── */
+.pic { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pic-panels { display: flex; gap: 14px; width: 100%; align-items: stretch; }
+.pic-panel {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 12px 10px; background: var(--white); border: 2px solid var(--border); border-radius: var(--radius-sm);
+  opacity: 0; transition: opacity .4s;
+}
+.pic-panel.in, .pic-merge.in, .pic-fx.in, .pic-again.in, .pr-out.in { opacity: 1; }
+.pic-stage { position: relative; width: 100%; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.pic-fx { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; opacity: 0; transition: opacity .4s; }
+.pic-fx .fx, .pic-merge .fx { font-size: 1.5rem; }
+.pr-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.pr-op { font-family: var(--num-font); font-size: 1.8rem; font-weight: 900; color: var(--text); opacity: 0; }
+.pr-op.in { opacity: 1; }
+.pr-out { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0; }
+.pr-lab { font-size: .95rem; font-weight: 900; color: var(--cb-bad); }
+.pr-who { font-size: 1rem; font-weight: 900; color: var(--text); min-width: 4.5em; text-align: right; }
+.pr-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; transition: opacity .4s; }
+.pr-wrap.dim { opacity: .4; }
+.pr-dots { font-size: 1.6rem; font-weight: 900; color: var(--muted); align-self: center; opacity: 0; }
+.pr-dots.in { opacity: 1; }
+.pr-cnt { font-family: var(--num-font); font-size: 1.3rem; font-weight: 900; color: var(--text); }
+.pr-cnt b { font-size: 1.6rem; }
+.pr-carry, .pr-carry b { color: var(--cb-r); }
+.pr-slots { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px; }
+.pr-slot {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; min-height: 70px;
+  padding: 4px; border: 2px dashed var(--border); border-radius: 12px;
+}
+.pr-slot-ic { font-size: 1.4rem; line-height: 1; }
+
+/* 一堆東西的卡片 */
+.pc {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 10px; border: 2.5px solid var(--border); border-radius: 12px; background: var(--white); opacity: 0;
+}
+.pc.in { opacity: 1; animation: pc-pop .35s ease-out; }
+@keyframes pc-pop { from { transform: scale(.6); } to { transform: none; } }
+.pc-ic { font-size: 2rem; line-height: 1.1; }
+.pc-ics { display: flex; flex-wrap: wrap; justify-content: center; max-width: 13.5em; font-size: 1.25rem; line-height: 1.15; }
+.pc-ics.sm { font-size: 1rem; }
+.pc-ics.xs { font-size: .85rem; }
+.pc-ics i { font-style: normal; }
+.pc-n { font-size: 1rem; font-weight: 800; color: var(--text); white-space: nowrap; }
+.pc-n b { font-family: var(--num-font); font-size: 1.3rem; font-weight: 900; }
+.pc-lab { font-size: .85rem; font-weight: 900; color: var(--muted); }
+.pc-bar { display: block; height: 10px; border-radius: 5px; background: var(--muted); opacity: .55; transition: width .2s; }
+.pc-carry .pc-bar, .pc-res .pc-bar { background: var(--cb-r); opacity: 1; }
+.pc-fin .pc-bar { background: var(--cb-ok); opacity: 1; }
+.pc-gone .pc-bar { background: var(--cb-bad); opacity: .8; }
+.pc-mini { padding: 3px 6px; }
+.pc-mini .pc-ic { font-size: 1.4rem; }
+.pc-mini .pc-ics { max-width: 5.6em; font-size: .9rem; }
+.pc-mini .pc-n b { font-size: 1.05rem; }
+.pc-no {
+  position: absolute; top: -9px; right: -9px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px;
+  background: var(--cb-then); color: var(--white); font-size: .8rem; font-weight: 900; line-height: 20px; text-align: center;
+}
+.pc-carry { border-color: var(--cb-r); background: var(--cb-r-lt); }
+.pc-carry .pc-n b { color: var(--cb-r); }
+.pc-gone { border-style: dashed; border-color: var(--cb-bad); background: var(--cb-bad-lt); }
+.pc-empty { opacity: .3; }
+.pc-res { border-color: var(--cb-r); background: var(--cb-r-lt); box-shadow: 0 0 0 4px var(--cb-r-lt); }
+.pc-res .pc-n b { color: var(--cb-r); }
+.pc-fin { border-color: var(--cb-ok); background: var(--cb-ok-lt); box-shadow: 0 0 0 4px var(--cb-ok-lt); }
+.pc-fin .pc-n b { color: var(--cb-ok); }
+
+/* 合併：藍色的數縮掉，換成 (先算的算式) */
+.pic-merge { display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity .4s; }
+.pm-in { display: none; }
+.pm-in.in { display: inline; animation: pc-pop .45s ease-out; }
+.pm-eq { opacity: 0; transition: opacity .4s; }
+.pm-eq.in { opacity: 1; }
+.pic-again {
+  padding: 8px 20px; border: 2px solid var(--border); border-radius: 12px; background: var(--white);
+  font-size: 1rem; font-weight: 900; color: var(--blue-dk); cursor: pointer; font-family: inherit; opacity: 0;
+}
+@media (max-width: 700px) { .pic-panels { flex-direction: column; } }
+
 /* ── 複習 ── */
 .rv-title { font-size: 1.6rem; font-weight: 900; color: var(--blue-dk); }
 .rv-body { margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
