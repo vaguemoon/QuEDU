@@ -91,22 +91,38 @@
 
 .scratch-header .scratch-mode-seg { margin: 0 auto 0 16px; }
 
+.scratch-top { position: relative; }
+
+/* 關閉鈕：放在命令列最後面，大而粗（原本太小，學生找不到） */
 .scratch-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: .95rem;
-  color: var(--muted, #94a3b8);
-  padding: 2px 6px;
-  border-radius: 6px;
+  position: absolute;
+  bottom: 5px;
+  right: 14px;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2.5px solid var(--red, #ef4444);
+  border-radius: 12px;
+  background: var(--bad-lt, #fff0f0);
+  color: var(--red, #ef4444);
+  font-size: 1.5rem;
+  font-weight: 900;
   line-height: 1;
+  cursor: pointer;
   transition: background .12s, color .12s;
 }
 
-.scratch-close:hover {
-  background: var(--border, #e2e8f0);
-  color: var(--text, #1a1a2e);
+.scratch-close:hover,
+.scratch-close:active {
+  background: var(--red, #ef4444);
+  color: white;
 }
+
+/* 白紙模式：關閉鈕在工具那一列的最右邊 */
+.scratch-toolbar { padding-right: 76px !important; }
 
 /* ── 工具列 ── */
 .scratch-toolbar {
@@ -378,3 +394,12 @@
 .scratch-panel.mode-screen.mini .scratch-toolbar > :not(.scratch-pause-btn) { display: none; }
 .scratch-panel.mode-screen.mini .scratch-toolbar { padding: 6px 4px; }
 @media (max-width: 900px) { .scratch-panel.mode-screen .scratch-body { flex-wrap: wrap; } }
+
+/* 畫在畫面上：關閉鈕排在「收起」後面，最右邊 */
+.scratch-panel.mode-screen .scratch-close {
+  position: static; transform: none; order: 4; flex-shrink: 0;
+  width: 40px; height: 40px; margin: 0 6px 0 0; font-size: 1.35rem;
+}
+.scratch-panel.mode-screen .scratch-header,
+.scratch-panel.mode-screen .scratch-toolbar { padding-right: 4px !important; }
+.scratch-panel.mode-screen .scratch-mini-btn { margin-right: 6px; }

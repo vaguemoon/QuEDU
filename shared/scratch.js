@@ -75,7 +75,6 @@
           + '<button class="scratch-mode-btn" id="scratch-mode-paper">📄 白紙</button>'
           + '<button class="scratch-mode-btn" id="scratch-mode-screen">🖍️ 畫在畫面上</button>'
         + '</div>'
-        + '<button class="scratch-close" id="scratch-close" aria-label="關閉">✕</button>'
       + '</div>'
       + '<div class="scratch-toolbar">'
         + '<button class="scratch-tool active" id="scratch-pen" title="畫筆">' + PENCIL_SM + '</button>'
@@ -95,6 +94,7 @@
       + '</div>'
       + '</div>'
       + '<button class="scratch-mini-btn" id="scratch-mini">收起</button>'
+      + '<button class="scratch-close" id="scratch-close" aria-label="關閉" title="關閉">✕</button>'
       + '</div>'
       + '<canvas id="scratch-canvas" class="scratch-canvas"></canvas>'
       + '<canvas id="scratch-overlay" class="scratch-overlay"></canvas>';
