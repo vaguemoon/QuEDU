@@ -1,5 +1,13 @@
 /* shared/scratch.css — 手寫草稿 Widget 樣式 */
 
+/* 筆的四種顏色（對比鮮明，scratch.js 畫線時也讀這裡） */
+:root {
+  --scratch-ink-black: #1a1a1a;
+  --scratch-ink-red:   #e02424;
+  --scratch-ink-blue:  #1d5fd6;
+  --scratch-ink-green: #138a36;
+}
+
 /* ── 懸浮按鈕 ── */
 .scratch-btn {
   position: fixed;
@@ -302,8 +310,11 @@
 .scratch-panel.mode-screen .scratch-top {
   position: absolute;
   top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* 用左右 0 + auto 置中（left: 50% 會讓工具列最多只有半個畫面寬，被迫換行） */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -325,3 +336,45 @@
 .scratch-panel.mode-screen .scratch-header { order: 2; }
 .scratch-panel.mode-screen .scratch-toolbar { order: 1; }
 .scratch-panel.mode-screen .scratch-header .scratch-mode-seg { margin: 0; }
+
+/* ── 筆的顏色 ── */
+.scratch-inks { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+.scratch-ink {
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 3px solid white; box-shadow: 0 0 0 1.5px var(--border, #e2e8f0);
+}
+.scratch-ink.active { box-shadow: 0 0 0 3px var(--blue, #4a90d9); }
+
+/* ── 浮動工具列：拖曳把手、收起鈕（只有畫在畫面上時才有） ── */
+.scratch-grip, .scratch-mini-btn { display: none; }
+.scratch-panel.mode-screen .scratch-grip {
+  display: flex; align-items: center; justify-content: center; order: 0;
+  width: 34px; align-self: stretch; min-height: 40px; margin-left: 4px;
+  font-size: 1.3rem; color: var(--muted, #94a3b8); cursor: grab; touch-action: none; user-select: none;
+}
+.scratch-panel.mode-screen .scratch-grip:active { cursor: grabbing; color: var(--blue, #4a90d9); }
+.scratch-panel.mode-screen .scratch-mini-btn {
+  display: inline-block; order: 3; margin: 0 8px 0 2px; padding: 7px 12px;
+  border: 1.5px solid var(--border, #e2e8f0); border-radius: 8px; background: white; cursor: pointer;
+  font-size: .8rem; font-weight: 800; color: var(--muted, #64748b); font-family: 'Noto Sans TC', 'Nunito', sans-serif; white-space: nowrap;
+}
+/* 拖曳過的位置用 left/top，不再置中 */
+.scratch-panel.mode-screen .scratch-top.moved { right: auto; margin: 0; }
+/* 浮動條要窄一點，平板橫放擠得進一排 */
+.scratch-panel.mode-screen .scratch-header,
+.scratch-panel.mode-screen .scratch-toolbar { padding: 6px 4px; gap: 6px; }
+.scratch-panel.mode-screen .scratch-size-label { display: none; }
+.scratch-panel.mode-screen .scratch-size-group { gap: 4px; padding: 0 4px; }
+.scratch-panel.mode-screen .scratch-inks { gap: 4px; }
+.scratch-panel.mode-screen .scratch-ink { width: 26px; height: 26px; }
+.scratch-panel.mode-screen .scratch-mode-btn { padding: 7px 10px; }
+.scratch-panel.mode-screen .scratch-clear-btn { padding: 7px 10px; }
+/* 把手、收起固定在左右兩邊，中間的工具太寬時自己換行 */
+.scratch-body { display: contents; }
+.scratch-panel.mode-screen .scratch-top { flex-wrap: nowrap; }
+.scratch-panel.mode-screen .scratch-body { display: flex; order: 1; flex-wrap: nowrap; align-items: center; justify-content: center; min-width: 0; }
+/* 收起：只留把手、「點畫面作答」和展開 */
+.scratch-panel.mode-screen.mini .scratch-header { display: none; }
+.scratch-panel.mode-screen.mini .scratch-toolbar > :not(.scratch-pause-btn) { display: none; }
+.scratch-panel.mode-screen.mini .scratch-toolbar { padding: 6px 4px; }
+@media (max-width: 900px) { .scratch-panel.mode-screen .scratch-body { flex-wrap: wrap; } }

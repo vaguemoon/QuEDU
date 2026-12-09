@@ -14,9 +14,14 @@
   var canvas, ctx;   // 目前模式的畫布
 
   /* 筆跟橡皮擦各自記自己的粗細，切換工具時滑桿會跟著換範圍／換值 */
-  var penWidth     = 2.5;
+  var penWidth     = 3;
   var eraserWidth  = 24;
-  var PEN_RANGE    = { min: 1, max: 10, step: .5 };
+  var PEN_RANGE    = { min: 1, max: 10, step: 1 };
+
+  /* 筆的顏色：對比鮮明的四色，色碼在 scratch.css 的 :root（--scratch-ink-*） */
+  var INKS   = ['black', 'red', 'blue', 'green'];
+  var ink    = 'black';
+  var dragging = null;   // 拖曳浮動工具列時的起點
   var ERASER_RANGE = { min: 8, max: 60, step: 1  };
 
   /* 尺寸按鍵：單擊調一次，按住連續調整（平板長按不用一直戳）*/
@@ -62,6 +67,8 @@
     panel.className = 'scratch-panel';
     panel.innerHTML =
       '<div class="scratch-top">'
+      + '<span class="scratch-grip" id="scratch-grip" title="拖曳移動">⠿</span>'
+      + '<div class="scratch-body">'
       + '<div class="scratch-header">'
         + '<span class="scratch-title">✏️ 手寫草稿</span>'
         + '<div class="scratch-mode-seg">'
@@ -73,6 +80,9 @@
       + '<div class="scratch-toolbar">'
         + '<button class="scratch-tool active" id="scratch-pen" title="畫筆">' + PENCIL_SM + '</button>'
         + '<button class="scratch-tool" id="scratch-eraser" title="橡皮擦">' + ERASER_SM + '</button>'
+        + '<div class="scratch-inks">' + INKS.map(function (c) {
+            return '<button class="scratch-ink" data-ink="' + c + '" style="background:var(--scratch-ink-' + c + ')" aria-label="筆的顏色"></button>';
+          }).join('') + '</div>'
         + '<div class="scratch-size-group">'
           + '<span class="scratch-size-label">粗細</span>'
           + '<button class="scratch-size-btn" id="scratch-size-minus" aria-label="縮小">−</button>'
@@ -83,6 +93,8 @@
         + '<button class="scratch-pause-btn" id="scratch-pause">👆 點畫面作答</button>'
         + '<button class="scratch-clear-btn" id="scratch-clear">清除全部</button>'
       + '</div>'
+      + '</div>'
+      + '<button class="scratch-mini-btn" id="scratch-mini">收起</button>'
       + '</div>'
       + '<canvas id="scratch-canvas" class="scratch-canvas"></canvas>'
       + '<canvas id="scratch-overlay" class="scratch-overlay"></canvas>';
@@ -101,6 +113,11 @@
     document.getElementById('scratch-mode-paper').addEventListener('click', function () { setMode('paper'); });
     document.getElementById('scratch-mode-screen').addEventListener('click', function () { setMode('screen'); });
     document.getElementById('scratch-pause').addEventListener('click', function () { setPaused(!paused); });
+    document.getElementById('scratch-mini').addEventListener('click', function () { setMini(!panel.classList.contains('mini')); });
+    panel.querySelectorAll('.scratch-ink').forEach(function (b) {
+      b.addEventListener('click', function () { setInk(b.dataset.ink); });
+    });
+    bindDrag(document.getElementById('scratch-grip'));
     bindHoldStep(document.getElementById('scratch-size-minus'), -1);
     bindHoldStep(document.getElementById('scratch-size-plus'), 1);
 
@@ -112,9 +129,68 @@
     var saved = 'paper';
     try { saved = localStorage.getItem('scratch-mode') || 'paper'; } catch (e) {}
     setMode(saved === 'screen' ? 'screen' : 'paper');
+    try { setInk(localStorage.getItem('scratch-ink') || 'black'); } catch (e) { setInk('black'); }
+    try { setMini(localStorage.getItem('scratch-mini') === '1'); } catch (e) {}
+    try { var pos = JSON.parse(localStorage.getItem('scratch-bar-pos') || 'null'); if (pos) placeBar(pos.x, pos.y); } catch (e) {}
     updateSizeDisplay();
     /* 畫面尺寸一變（平板轉向），畫上去的位置就對不上了，直接清掉 */
-    window.addEventListener('resize', function () { if (isOpen) { clearCanvas(); sizeCanvas(); } });
+    window.addEventListener('resize', function () {
+      if (isOpen) { clearCanvas(); sizeCanvas(); }
+      var bar = document.querySelector('.scratch-top');
+      if (bar.classList.contains('moved')) placeBar(parseFloat(bar.style.left), parseFloat(bar.style.top));
+    });
+  }
+
+  /* ── 畫在畫面上的浮動工具列：可以拖曳（按住 ⠿）、可以收起只留「點畫面作答」 ── */
+  function setMini(m) {
+    document.getElementById('scratch-panel').classList.toggle('mini', m);
+    document.getElementById('scratch-mini').textContent = m ? '展開' : '收起';
+    try { localStorage.setItem('scratch-mini', m ? '1' : '0'); } catch (e) {}
+    var bar = document.querySelector('.scratch-top');
+    if (bar.classList.contains('moved')) requestAnimationFrame(function () { placeBar(parseFloat(bar.style.left), parseFloat(bar.style.top)); });
+  }
+
+  /* 工具列左上角放到 (x, y)，不超出畫面 */
+  function placeBar(x, y) {
+    var bar = document.querySelector('.scratch-top');
+    bar.classList.add('moved');
+    var w = bar.offsetWidth, h = bar.offsetHeight;
+    x = Math.max(4, Math.min(window.innerWidth - w - 4, x));
+    y = Math.max(4, Math.min(window.innerHeight - h - 4, y));
+    bar.style.left = x + 'px';
+    bar.style.top  = y + 'px';
+    return { x: x, y: y };
+  }
+
+  function bindDrag(grip) {
+    grip.addEventListener('pointerdown', function (e) {
+      var r = document.querySelector('.scratch-top').getBoundingClientRect();
+      dragging = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    grip.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      placeBar(e.clientX - dragging.dx, e.clientY - dragging.dy);
+      e.preventDefault();
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = null;
+      var bar = document.querySelector('.scratch-top');
+      try { localStorage.setItem('scratch-bar-pos', JSON.stringify({ x: parseFloat(bar.style.left), y: parseFloat(bar.style.top) })); } catch (err) {}
+    }
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  }
+
+  /* 選顏色就是要寫字：順便切回畫筆 */
+  function setInk(c) {
+    if (INKS.indexOf(c) < 0) c = 'black';
+    ink = c;
+    try { localStorage.setItem('scratch-ink', c); } catch (e) {}
+    document.querySelectorAll('.scratch-ink').forEach(function (b) { b.classList.toggle('active', b.dataset.ink === c); });
+    if (canvas) setTool('pen');
   }
 
   /* ── 模式：paper = 全畫面白紙；screen = 透明畫布疊在目前畫面上（劃掉數字、寫借位） ── */
@@ -297,7 +373,7 @@
   function applyStyle() {
     if (tool === 'pen') {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = '#000';
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--scratch-ink-' + ink).trim() || 'black';
       ctx.lineWidth   = penWidth;
     } else {
       /* destination-out 讓畫素透明，顯示 CSS background（白紙）或底下的畫面 */
