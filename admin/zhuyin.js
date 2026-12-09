@@ -253,8 +253,12 @@ function _zyStartRecording() {
   });
 }
 
+/* 按停止後再多錄 0.3 秒才真的停：老師常在聲音剛結束就按，尾音會被切掉
+   （檢查現有錄音時發現ㄏ、ㄖ、ㄧㄚ、ㄧㄛ的結尾都還有聲音） */
+var ZY_STOP_TAIL_MS = 300;
 function _zyStopRecording() {
-  if (_zyRecorder && _zyRecorder.state === 'recording') _zyRecorder.stop();
+  var rec = _zyRecorder;
+  if (rec && rec.state === 'recording') setTimeout(function() { if (rec.state === 'recording') rec.stop(); }, ZY_STOP_TAIL_MS);
   clearInterval(_zyTimerInterval); _zyTimerInterval = null;
   var recBtn = document.getElementById('zy-rec-btn');
   if (recBtn) { recBtn.textContent = '🎙 開始錄音'; recBtn.className = 'ac-rec-btn'; }
@@ -265,9 +269,29 @@ function _zyStopRecording() {
    Web Audio API 解碼、再手動編碼成 WAV（純 PCM，沒有容器/編碼支援的問題，所有瀏覽器
    包含 iPad Safari 都原生看得懂）。符號發音最長只錄 8 秒（ZY_MAX_SECONDS），轉成 WAV
    即使不壓縮檔案也頂多幾百 KB，在 Firestore 900KB 上限內綽綽有餘。*/
+/* 錄音整理：前後的空白剪掉（只留一點點），太小聲的放大。
+   原本的錄音開頭常有 0.4～0.9 秒空白，學生點了要等一下才有聲音；音量也大小不一（ㄐ只有別人的三分之一） */
+var ZY_KEEP_BEFORE = 0.1, ZY_KEEP_AFTER = 0.15;  // 聲音前後各留多少秒
+function _zyCleanSamples(samples, sampleRate) {
+  var peak = 0, i;
+  for (i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  if (peak < 0.01) return samples; // 幾乎沒聲音（麥克風沒收到），不動它，讓老師自己聽出來重錄
+  var thr = Math.max(0.015, peak * 0.05), first = -1, last = -1;
+  for (i = 0; i < samples.length; i++) if (Math.abs(samples[i]) > thr) { if (first < 0) first = i; last = i; }
+  var a = Math.max(0, first - Math.round(ZY_KEEP_BEFORE * sampleRate));
+  var b = Math.min(samples.length, last + Math.round(ZY_KEEP_AFTER * sampleRate));
+  var out = samples.slice(a, b);
+  var gain = peak < 0.7 ? Math.min(0.9 / peak, 4) : 1;
+  if (gain !== 1) for (i = 0; i < out.length; i++) out[i] *= gain;
+  /* 開頭結尾 10 毫秒淡入淡出，剪掉的地方才不會有「啪」一聲 */
+  var fade = Math.min(Math.round(0.01 * sampleRate), Math.floor(out.length / 2));
+  for (i = 0; i < fade; i++) { out[i] *= i / fade; out[out.length - 1 - i] *= i / fade; }
+  return out;
+}
+
 function _zyEncodeWav(audioBuffer) {
   var sampleRate = audioBuffer.sampleRate;
-  var samples = audioBuffer.getChannelData(0); // 只取第一聲道，人聲錄音不需要立體聲
+  var samples = _zyCleanSamples(audioBuffer.getChannelData(0), sampleRate); // 只取第一聲道，人聲錄音不需要立體聲
   var buffer = new ArrayBuffer(44 + samples.length * 2);
   var view = new DataView(buffer);
 
