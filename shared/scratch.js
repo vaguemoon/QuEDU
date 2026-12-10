@@ -131,7 +131,6 @@
     setMode(saved === 'screen' ? 'screen' : 'paper');
     try { setInk(localStorage.getItem('scratch-ink') || 'black'); } catch (e) { setInk('black'); }
     try { setMini(localStorage.getItem('scratch-mini') === '1'); } catch (e) {}
-    try { var pos = JSON.parse(localStorage.getItem('scratch-bar-pos') || 'null'); if (pos) placeBar(pos.x, pos.y); } catch (e) {}
     updateSizeDisplay();
     /* 畫面尺寸一變（平板轉向），畫上去的位置就對不上了，直接清掉 */
     window.addEventListener('resize', function () {
@@ -150,9 +149,10 @@
     if (bar.classList.contains('moved')) requestAnimationFrame(function () { placeBar(parseFloat(bar.style.left), parseFloat(bar.style.top)); });
   }
 
-  /* 工具列左上角放到 (x, y)，不超出畫面 */
+  /* 工具列左上角放到 (x, y)，不超出畫面。只有「畫在畫面上」會移動，白紙模式一律全畫面 */
   function placeBar(x, y) {
     var bar = document.querySelector('.scratch-top');
+    if (mode !== 'screen') { clearBarPos(bar); return null; }
     bar.classList.add('moved');
     var w = bar.offsetWidth, h = bar.offsetHeight;
     x = Math.max(4, Math.min(window.innerWidth - w - 4, x));
@@ -160,6 +160,20 @@
     bar.style.left = x + 'px';
     bar.style.top  = y + 'px';
     return { x: x, y: y };
+  }
+
+  function clearBarPos(bar) {
+    bar.classList.remove('moved');
+    bar.style.left = '';
+    bar.style.top  = '';
+  }
+
+  /* 切到「畫在畫面上」時，把工具列放回上次拖到的位置 */
+  function restoreBarPos() {
+    try {
+      var pos = JSON.parse(localStorage.getItem('scratch-bar-pos') || 'null');
+      if (pos) requestAnimationFrame(function () { placeBar(pos.x, pos.y); });
+    } catch (e) {}
   }
 
   function bindDrag(grip) {
@@ -202,6 +216,7 @@
     document.getElementById('scratch-panel').classList.toggle('mode-screen', m === 'screen');
     document.getElementById('scratch-mode-paper').classList.toggle('active', m === 'paper');
     document.getElementById('scratch-mode-screen').classList.toggle('active', m === 'screen');
+    if (m === 'screen') restoreBarPos(); else clearBarPos(document.querySelector('.scratch-top'));
     setPaused(false);
     setTool(tool);
     if (isOpen) requestAnimationFrame(sizeCanvas);
@@ -224,6 +239,7 @@
     document.getElementById('scratch-panel').classList.add('open');
     document.getElementById('scratch-widget-btn').classList.add('s-active', 's-hidden');
     isOpen = true;
+    if (mode === 'screen') restoreBarPos();
     requestAnimationFrame(sizeCanvas);
   }
 
