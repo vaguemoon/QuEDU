@@ -351,6 +351,39 @@
 .dc-line-pie { stroke: var(--dc-pie-line); stroke-width: 3; }
 .dc-sep { stroke: var(--dc-sep); stroke-width: 2; }
 .fld-dec { min-width: 84px; }
+
+/* ── 題數（比照幾何趣的分段按鈕） ── */
+.count-pick { display: flex; align-items: center; gap: 12px; }
+.count-label { font-size: 1.05rem; font-weight: 900; color: var(--text); }
+.count-seg { display: inline-flex; border: 2px solid var(--blue); border-radius: 12px; overflow: hidden; }
+.count-btn {
+  min-width: 3.4em; padding: 12px 10px; border: none; border-left: 2px solid var(--blue);
+  background: var(--white); color: var(--blue-dk); font-family: 'Courier New', monospace; font-size: 1.2rem; font-weight: 900; cursor: pointer;
+}
+.count-btn:first-child { border-left: none; }
+.count-btn.on { background: var(--blue); color: var(--white); }
+
+/* ── 小數的念法／寫法 ── */
+:root { --dec-cn-bg: #eaf6f8; --dec-cn: #1f6f80; --dec-cn-bd: #a9d6df; }
+.dec-num { font-family: 'Courier New', monospace; font-size: 2.4rem; }
+.dec-cn { font-size: 2rem; font-weight: 900; color: var(--text); letter-spacing: 2px; }
+.dec-write-row { margin-top: 14px; }
+.fld-cn {
+  min-width: 200px; height: 52px; justify-content: flex-start; padding: 0 12px;
+  font-family: 'Noto Sans TC', sans-serif; font-size: 1.7rem; letter-spacing: 2px;
+}
+.fld-decw { min-width: 150px; }
+.btn-say {
+  border: 2px solid var(--border); border-radius: 50%; width: 46px; height: 46px; background: var(--white);
+  font-size: 1.3rem; cursor: pointer; touch-action: manipulation;
+}
+.btn-say:active { transform: scale(.92); }
+.fill-pad.cn-mode .fill-btn { min-height: 54px; padding: 8px; }
+.dec-rule { margin-top: 6px; font-size: .9rem; font-weight: 700; color: var(--text); }
+.fill-cn { font-family: 'Noto Sans TC', sans-serif; background: var(--dec-cn-bg); color: var(--dec-cn); border-color: var(--dec-cn-bd); }
+.fill-pad .cn-row { display: none; }
+.fill-pad.cn-mode .cn-row { display: flex; }
+.fill-pad.cn-mode .num-row { display: none; }
 .fill-dot { font-family: 'Courier New', monospace; background: var(--dc-dot-bg); color: var(--dc-dot); border-color: var(--dc-dot-bd); }
 @media (max-width: 767px) {
   .game-body { flex-wrap: wrap; }
