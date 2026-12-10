@@ -132,21 +132,28 @@
 'use strict';
 
 /* ═══ Modules ═══ */
+/* 首頁分大標題，一個大標題一排卡片；順序大致照課本先後 */
+var GROUPS = [
+  { id: 'know', icon: '🍫', label: '認識分數' },
+  { id: 'eq',   icon: '🔁', label: '擴分・約分・通分' },
+  { id: 'calc', icon: '🧮', label: '分數的計算' },
+  { id: 'dec',  icon: '🔢', label: '小數與百分率' }
+];
 var MODULES = [
-  { id: 'expand',      label: '擴分',         icon: '🔼', color: '#e74c3c', desc: '把分數擴大幾倍' },
-  { id: 'reduce',      label: '約分',         icon: '🔽', color: '#c0392b', desc: '化簡分數・分數乘法' },
-  { id: 'imp2mix',     label: '假分數→帶分數', icon: '🔽', color: '#8e44ad', desc: '假分數化成帶分數' },
-  { id: 'mix2imp',     label: '帶分數→假分數', icon: '🔼', color: '#6c3483', desc: '帶分數化成假分數' },
-  { id: 'common-cmp',  label: '通分 & 比大小',icon: '⚖️', color: '#2980b9', desc: '通分後比較大小' },
-  { id: 'add-sub',     label: '分數加減',     icon: '➕', color: '#27ae60', desc: '同分母與異分母加減' },
-  { id: 'mul-int',     label: '分數乘整數',   icon: '✖️', color: '#e67e22', desc: '分數乘以整數' },
-  { id: 'div-frac',    label: '分數除法',     icon: '➗', color: '#16a085', desc: '除以分數＝乘以倒數' },
-  /* 下面三個原本在換算趣（部分與整體、百分率換算） */
-  { id: 'part-frac',   label: '分數：部分與整體', icon: '🍫', color: '#7b3f00', desc: '1 條分成 8 片，3 片是幾分之幾條' },
-  { id: 'part-dec',    label: '小數：部分與整體', icon: '🥛', color: '#2d6fa8', desc: '1 瓶 = 10 杯，3 杯是 0.3 瓶' },
-  { id: 'dec-read',    label: '小數的念法',   icon: '🗣️', color: '#1f7a8c', desc: '12.05 → 十二點零五' },
-  { id: 'dec-write',   label: '小數的寫法',   icon: '✏️', color: '#117864', desc: '十二點零五 → 12.05' },
-  { id: 'percent',     label: '百分率',       icon: '📊', color: '#d35400', desc: '百分率・小數・分數互換' }
+  /* 部分與整體、百分率原本在換算趣 */
+  { id: 'part-frac',   group: 'know', label: '部分與整體',   icon: '🍫', color: '#7b3f00', desc: '1 條分成 8 片，3 片是幾分之幾條' },
+  { id: 'imp2mix',     group: 'know', label: '假分數→帶分數', icon: '🔽', color: '#8e44ad', desc: '假分數化成帶分數' },
+  { id: 'mix2imp',     group: 'know', label: '帶分數→假分數', icon: '🔼', color: '#6c3483', desc: '帶分數化成假分數' },
+  { id: 'expand',      group: 'eq',   label: '擴分',         icon: '🔼', color: '#e74c3c', desc: '把分數擴大幾倍' },
+  { id: 'reduce',      group: 'eq',   label: '約分',         icon: '🔽', color: '#c0392b', desc: '化簡分數・分數乘法' },
+  { id: 'common-cmp',  group: 'eq',   label: '通分 & 比大小',icon: '⚖️', color: '#2980b9', desc: '通分後比較大小' },
+  { id: 'add-sub',     group: 'calc', label: '分數加減',     icon: '➕', color: '#27ae60', desc: '同分母與異分母加減' },
+  { id: 'mul-int',     group: 'calc', label: '分數乘整數',   icon: '✖️', color: '#e67e22', desc: '分數乘以整數' },
+  { id: 'div-frac',    group: 'calc', label: '分數除法',     icon: '➗', color: '#16a085', desc: '除以分數＝乘以倒數' },
+  { id: 'part-dec',    group: 'dec',  label: '部分與整體',   icon: '🥛', color: '#2d6fa8', desc: '1 瓶 = 10 杯，3 杯是 0.3 瓶' },
+  { id: 'dec-read',    group: 'dec',  label: '小數的念法',   icon: '🗣️', color: '#1f7a8c', desc: '12.05 → 十二點零五' },
+  { id: 'dec-write',   group: 'dec',  label: '小數的寫法',   icon: '✏️', color: '#117864', desc: '十二點零五 → 12.05' },
+  { id: 'percent',     group: 'dec',  label: '百分率',       icon: '📊', color: '#d35400', desc: '百分率・小數・分數互換' }
 ];
 
 /* 一輪幾題：首頁選，記在 localStorage */
@@ -1432,13 +1439,18 @@ function setCount(n) {
 }
 renderCount();
 (function() {
-  var grid = document.getElementById('module-grid');
-  grid.innerHTML = MODULES.map(function(m) {
+  function card(m) {
     return '<button class="mc" style="--mc-color:' + m.color + '" onclick="startModule(\'' + m.id + '\')">' +
       '<div class="mc-icon">' + m.icon + '</div>' +
       '<div class="mc-label">' + m.label + '</div>' +
       '<div class="mc-desc">' + m.desc + '</div>' +
     '</button>';
+  }
+  document.getElementById('module-grid').innerHTML = GROUPS.map(function(g) {
+    return '<section class="mg">' +
+      '<h2 class="mg-title"><span class="mg-icon">' + g.icon + '</span>' + g.label + '</h2>' +
+      '<div class="mg-cards">' + MODULES.filter(function(m) { return m.group === g.id; }).map(card).join('') + '</div>' +
+    '</section>';
   }).join('');
 })();
 </script>

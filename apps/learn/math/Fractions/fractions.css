@@ -41,15 +41,22 @@
 .home-title { font-size: 2.2rem; font-weight: 900; color: var(--blue-dk); text-align: center; }
 .home-sub   { font-size: .95rem; color: var(--muted); font-weight: 700; margin-top: -10px; }
 
+/* 首頁：大標題分組，每組一排卡片（平板橫放一組 4 張排得下） */
 .module-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  width: 100%; max-width: 480px;
+  display: flex; flex-direction: column; gap: 22px;
+  width: 100%; max-width: 900px;
 }
+.mg-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  font-size: 1.2rem; font-weight: 900; color: var(--blue-dk);
+  padding-bottom: 6px; border-bottom: 2px solid var(--border);
+}
+.mg-icon { font-size: 1.4rem; }
+.mg-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 767px) { .mg-cards { grid-template-columns: 1fr 1fr; } }
 
 .mc {
-  width: 100%; padding: 22px 16px;
+  width: 100%; padding: 18px 12px;
   border: 2.5px solid var(--border); border-radius: var(--radius);
   background: white; cursor: pointer; font-family: inherit;
   display: flex; flex-direction: column; align-items: center; gap: 8px;
