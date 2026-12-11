@@ -108,6 +108,7 @@ button { touch-action: manipulation; }
   border-radius: var(--radius); box-shadow: var(--shadow); text-align: center;
 }
 .q-hint { font-size: 1rem; font-weight: 800; color: var(--muted); }
+.q-hint:empty { display: none; }
 .q-area { margin-top: 18px; display: flex; justify-content: center; }
 
 /* 橫式／填空／連加減 */
@@ -456,39 +457,58 @@ button { touch-action: manipulation; }
   --pen-hl:      #ffd54f;   /* 提示下一筆 */
   --pen-ref:     #ff8c42;   /* 筆順動畫 */
   --pen-guide:   #dfe7ef;   /* 格子中間的虛線 */
+  --pen-start:   #27ae60;   /* 起筆點＋箭頭 */
 }
-.pen-wrap { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.pen-side { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 240px; }
-.pen-boxes { display: flex; gap: 24px; justify-content: center; }
-.pen-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pen-wrap { display: flex; gap: 36px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.pen-side { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: 180px; }
+.pen-boxes { display: flex; gap: 28px; justify-content: center; }
+.pen-col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pen-col .pv-label { font-size: 1.3rem; transition: transform .2s; }
+.pen-col.on .pv-label { transform: scale(1.35); box-shadow: 0 0 0 3px currentColor; }
 .pen-box {
   position: relative; background: var(--white); border: 3px solid var(--border); border-radius: 14px;
   background-image: linear-gradient(var(--pen-guide), var(--pen-guide)), linear-gradient(var(--pen-guide), var(--pen-guide));
   background-size: 100% 2px, 2px 100%; background-position: center, center; background-repeat: no-repeat;
   touch-action: none;
 }
-.pen-box.pen-active { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-lt); }
+.pen-box.pen-active { border-width: 5px; border-color: var(--blue); box-shadow: 0 0 0 6px var(--blue-lt); }
 .pen-flash-ok  { animation: pen-ok .45s; }
 .pen-flash-bad { animation: pen-bad .45s; }
 @keyframes pen-ok  { 0% { border-color: var(--ns-ok);  background-color: var(--ns-ok-lt); } }
 @keyframes pen-bad { 0% { border-color: var(--ns-bad); background-color: var(--ns-bad-lt); } }
-.pen-steps { display: flex; gap: 6px; }
+/* 起筆點＋箭頭 */
+.pen-start { position: absolute; pointer-events: none; overflow: visible; }
+.pen-start-dot { fill: var(--pen-start); opacity: .85; transform-box: fill-box; transform-origin: center; animation: pen-pulse 1s ease-in-out infinite; }
+.pen-start-arrow { fill: none; stroke: var(--pen-start); stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 46; opacity: .9; }
+.pen-start-head { fill: var(--pen-start); }
+@keyframes pen-pulse { 50% { transform: scale(1.35); opacity: .55; } }
+/* 跟著寫完 👍／自己寫錯了 🔄：跳出來就消失 */
+.pen-cheer {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 9rem; pointer-events: none; animation: pen-cheer 1.1s ease-out forwards;
+}
+@keyframes pen-cheer { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+/* 三個步驟：圖示大、目前這一步放大上色、做完的打勾 */
+.pen-steps { display: flex; flex-direction: column; gap: 10px; }
 .pen-step {
-  padding: 8px 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--white);
-  font-family: inherit; font-size: .95rem; font-weight: 800; color: var(--muted); cursor: pointer;
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 10px; min-width: 170px;
+  border: 3px solid var(--border); border-radius: 16px; background: var(--white);
+  font-size: 1.2rem; font-weight: 900; color: var(--muted); opacity: .5; transition: transform .2s;
 }
-.pen-step.on { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
-.pen-step:disabled { opacity: .45; cursor: default; }
-.pen-msg { min-height: 1.6em; font-size: 1.1rem; font-weight: 800; color: var(--muted); text-align: center; }
-.pen-msg-ok  { color: var(--ns-ok); }
-.pen-msg-bad { color: var(--ns-bad); }
-.pen-msg-hint { color: var(--text); background: var(--ns-hint); border: 2px solid var(--ns-hint-bd); border-radius: 12px; padding: 8px 14px; }
-.pen-ctrl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.pen-btn {
-  padding: 12px 20px; border: none; border-radius: 14px; background: var(--blue); color: var(--white);
-  font-family: inherit; font-size: 1.1rem; font-weight: 900; cursor: pointer;
+.pen-step-ic { font-size: 2rem; }
+.pen-step.on { opacity: 1; transform: scale(1.12); border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+.pen-step.done { opacity: .8; }
+.pen-step.done::after { content: '✓'; position: absolute; right: 12px; color: var(--ns-ok); font-size: 1.5rem; }
+.pen-say { width: 68px; height: 68px; font-size: 2rem; }
+.pen-btn-again {
+  padding: 10px 18px; border: 2px solid var(--border); border-radius: 14px; background: var(--white);
+  font-family: inherit; font-size: 1.05rem; font-weight: 800; color: var(--blue-dk); cursor: pointer;
 }
-.pen-btn-light { background: var(--blue-lt); color: var(--blue-dk); border: 2px solid var(--border); }
+/* 手寫：國字兩段，正在寫的那段放大、寫錯第一次跳一下 */
+.pen-cn { display: inline-block; transition: transform .2s; }
+.pen-cn.on { transform: scale(1.2); text-decoration: underline; text-underline-offset: 10px; text-decoration-thickness: 5px; }
+.pen-nudge { animation: pen-nudge .6s; }
+@keyframes pen-nudge { 20%, 60% { transform: scale(1.45) rotate(-4deg); } 40%, 80% { transform: scale(1.45) rotate(4deg); } }
 .pen-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .pen-chip {
   width: 48px; height: 48px; border: 2px solid var(--border); border-radius: 12px; background: var(--white);

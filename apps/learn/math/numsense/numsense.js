@@ -393,8 +393,8 @@ function curQ() { return round.qs[round.idx]; }
 
 var Q_HINT = {
   write: '寫成數字：先填十位，再填個位',
-  trace: '看筆順，照著寫，再自己寫',
-  hand: '用手寫出這個數：先寫十位，再寫個位',
+  trace: '',   // 手寫題不放文字說明，看步驟圖示和起筆點（pen.js）
+  hand: '',
   blocks: '一條是 10，數一數，寫成數字',
   split: '把數拆開',
   money: '收銀機上寫著要找多少錢，點錢櫃裡的錢拿給客人，找好了按綠色按鈕',
