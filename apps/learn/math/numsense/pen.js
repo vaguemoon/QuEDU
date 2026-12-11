@@ -306,6 +306,10 @@ function _penQuiz(i, token) {
     onCorrectStroke: function(d) {
       if (token !== pen.token) return;
       _penFlash(i, 'ok');
+      /* 每寫對一筆都要有聲音；整個數字寫完、接著 onRight／👍 會響答對音效的那一筆就不重複 */
+      var last = d.strokesRemaining === 0 && i + 1 === pen.writers.length;
+      var doneSounds = q.pen === 'trace' && practice ? !(pen.step === 'dict' && pen.mistakes) : !(round.mode === 'exam' && q.miss);
+      if (!(last && doneSounds)) _penDing();
       stroke = d.strokeNum + 1;
       if (marks || q.wrongCount > 1) _penStartMark(i, stroke);
     },
@@ -347,6 +351,8 @@ function penFail(q) {
   round.totalAnswered++;
   showFeedback('bad', '🔄 下一輪再寫一次', '', true);
 }
+
+function _penDing() { try { playTone(784, 'sine', 0.18, 0.16); } catch (e) {} }
 
 function _penCheer(icon) {
   var box = document.getElementById('pen-box-0');

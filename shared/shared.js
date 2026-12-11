@@ -266,7 +266,8 @@ function _getAC() {
   // 近幾版 iOS Safari 收緊了自動播放政策：即使在使用者手勢中建立，
   // AudioContext 也可能停在 suspended 狀態，播放時排程的聲音不會報錯，只是完全無聲，
   // 必須每次都嘗試 resume() 才能確保真的在播放狀態。
-  if (_AC.state === 'suspended') { try { _AC.resume(); } catch (e) {} }
+  // iPad 唸完語音（speechSynthesis）後 AudioContext 會變成 'interrupted'，也要 resume。
+  if (_AC.state !== 'running' && _AC.state !== 'closed') { try { _AC.resume(); } catch (e) {} }
   return _AC;
 }
 
