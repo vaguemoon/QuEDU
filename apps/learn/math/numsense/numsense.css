@@ -448,3 +448,50 @@ button { touch-action: manipulation; }
   background: var(--blue); color: var(--white); font-family: inherit; font-size: 1.2rem; font-weight: 900;
 }
 .cash-give-lbl b { font-family: var(--num-font); font-size: 1.6rem; color: var(--blue-dk); }
+
+/* ══ 數字的寫法：手寫（描寫 0～9、手寫 0～99，pen.js） ══ */
+:root {
+  --pen-ink:     #2d6fa8;   /* 學生寫的筆跡、寫好的數字 */
+  --pen-outline: #c8dff5;   /* 淺色字 */
+  --pen-hl:      #ffd54f;   /* 提示下一筆 */
+  --pen-ref:     #ff8c42;   /* 筆順動畫 */
+  --pen-guide:   #dfe7ef;   /* 格子中間的虛線 */
+}
+.pen-wrap { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.pen-side { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 240px; }
+.pen-boxes { display: flex; gap: 24px; justify-content: center; }
+.pen-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pen-box {
+  position: relative; background: var(--white); border: 3px solid var(--border); border-radius: 14px;
+  background-image: linear-gradient(var(--pen-guide), var(--pen-guide)), linear-gradient(var(--pen-guide), var(--pen-guide));
+  background-size: 100% 2px, 2px 100%; background-position: center, center; background-repeat: no-repeat;
+  touch-action: none;
+}
+.pen-box.pen-active { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-lt); }
+.pen-flash-ok  { animation: pen-ok .45s; }
+.pen-flash-bad { animation: pen-bad .45s; }
+@keyframes pen-ok  { 0% { border-color: var(--ns-ok);  background-color: var(--ns-ok-lt); } }
+@keyframes pen-bad { 0% { border-color: var(--ns-bad); background-color: var(--ns-bad-lt); } }
+.pen-steps { display: flex; gap: 6px; }
+.pen-step {
+  padding: 8px 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--white);
+  font-family: inherit; font-size: .95rem; font-weight: 800; color: var(--muted); cursor: pointer;
+}
+.pen-step.on { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+.pen-step:disabled { opacity: .45; cursor: default; }
+.pen-msg { min-height: 1.6em; font-size: 1.1rem; font-weight: 800; color: var(--muted); text-align: center; }
+.pen-msg-ok  { color: var(--ns-ok); }
+.pen-msg-bad { color: var(--ns-bad); }
+.pen-msg-hint { color: var(--text); background: var(--ns-hint); border: 2px solid var(--ns-hint-bd); border-radius: 12px; padding: 8px 14px; }
+.pen-ctrl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.pen-btn {
+  padding: 12px 20px; border: none; border-radius: 14px; background: var(--blue); color: var(--white);
+  font-family: inherit; font-size: 1.1rem; font-weight: 900; cursor: pointer;
+}
+.pen-btn-light { background: var(--blue-lt); color: var(--blue-dk); border: 2px solid var(--border); }
+.pen-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pen-chip {
+  width: 48px; height: 48px; border: 2px solid var(--border); border-radius: 12px; background: var(--white);
+  font-family: var(--num-font); font-size: 1.5rem; font-weight: 900; color: var(--text); cursor: pointer;
+}
+.pen-chip.on { border-color: var(--blue); background: var(--blue); color: var(--white); }

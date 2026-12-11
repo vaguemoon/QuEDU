@@ -1,7 +1,8 @@
 /* numsense.js — 基礎數感：低年級的數感（不考計算）
  *
  * 項目（ITEMS）：
- *   數字的寫法  國字 → 數字，十位／個位分兩格由左往右填，專治「十二寫成 21」「五十三寫成 35」
+ *   數字的寫法  國字 → 數字，十位／個位分兩格由左往右填，專治「十二寫成 21」「五十三寫成 35」；
+ *               另有描寫 0～9（看筆順 → 跟著寫 → 自己寫）、手寫 0～99（pen.js，HanziWriter 判筆畫）
  *   位值        看積木寫數、53 = □ 個十 □ 個一、□ 個十和 □ 個一合起來、
  *               小超市找錢（收銀機顯示找零，用十元、一元拿出來；3D 收銀台借用加減趣 shop3d.js）
  *   數的順序    一個一個往後數／倒著數／2 個 2 個數／5 個、10 個一數，數列填空
@@ -24,9 +25,11 @@ var MIX = { id: 'mix', icon: '🔀', name: '綜合', ex: '上面幾種混合' };
 
 var ITEMS = [
   { id: 'write', icon: '✏️', name: '數字的寫法', ex: '五十三 → 53', levels: [
+    { id: 'trace', icon: '✍️', name: '描寫 0～9', ex: '看筆順、照著寫、自己寫' },
     { id: 'teen', icon: '🔟', name: '十幾', ex: '十二 → 12' },
     { id: 'tens', icon: '🧱', name: '幾十幾', ex: '五十三 → 53' },
-    { id: 'mix',  icon: '🔀', name: '綜合（含整十）', ex: '三十 → 30、十七 → 17' }
+    { id: 'mix',  icon: '🔀', name: '綜合（含整十）', ex: '三十 → 30、十七 → 17' },
+    { id: 'hand', icon: '🖊️', name: '手寫 0～99', ex: '五十三 → 用手寫 53' }
   ] },
   { id: 'place', icon: '🟦', name: '位值', ex: '53 是 5 個十和 3 個一', levels: [
     { id: 'blocks', icon: '🧱', name: '看積木寫數', ex: '5 條十、3 個一 → 53' },
@@ -117,6 +120,7 @@ function digitSlots(n) {
 }
 
 function genWrite(q) {
+  if (q.level === 'trace' || q.level === 'hand') { genPen(q); return; }   // 手寫（pen.js）
   var n;
   if (q.level === 'teen') n = Math.random() < 0.1 ? 10 : ri(11, 19);
   else if (q.level === 'tens') n = Math.random() < 0.2 ? ri(2, 9) * 10 : ri(21, 99);
@@ -361,6 +365,7 @@ function startRound(mode) {
   }
   shop3d = cash && !!window.Shop3D && Shop3D.supported();
   lastMode = mode;
+  penReset();
   var qs = [], practice = mode === 'practice';
   for (var i = 0; i < (practice ? 1 : ROUND_SIZE); i++) qs.push(makeQuestion());
   round = { mode: mode, qs: qs, idx: 0, correct: 0, failed: [], roundNo: 1, firstRoundCorrect: 0,
@@ -388,6 +393,8 @@ function curQ() { return round.qs[round.idx]; }
 
 var Q_HINT = {
   write: '寫成數字：先填十位，再填個位',
+  trace: '看筆順，照著寫，再自己寫',
+  hand: '用手寫出這個數：先寫十位，再寫個位',
   blocks: '一條是 10，數一數，寫成數字',
   split: '把數拆開',
   money: '收銀機上寫著要找多少錢，點錢櫃裡的錢拿給客人，找好了按綠色按鈕',
@@ -410,7 +417,7 @@ function renderQuestion() {
   hudR.textContent = 'Round ' + round.roundNo;
   document.getElementById('hud-progress').textContent = '第 ' + (round.idx + 1) + ' / ' + round.qs.length + ' 題';
   document.getElementById('hud-correct').textContent = round.correct;
-  document.getElementById('q-hint').textContent = Q_HINT[q.item === 'place' ? q.level : q.item];
+  document.getElementById('q-hint').textContent = Q_HINT[q.pen || (q.item === 'place' ? q.level : q.item)];
   resetInput(q);
   hideFeedback();
   /* 大數的讀法要寫國字：換成國字鍵盤 */
@@ -420,6 +427,7 @@ function renderQuestion() {
   document.getElementById('keypad-cn').classList.toggle('hidden', !cnSlot);
   setKeypad(true);
   if (q.level === 'money') { cashStart(q); return; }
+  if (q.pen) { penStart(q); return; }
   renderArea();
   if (q.item === 'write') sayCn(q.n);
   if (q.item === 'bigwrite') sayText(q.cn);
@@ -479,6 +487,7 @@ function chartCell(q, n, hid) {
 function renderArea() {
   var q = curQ(), area = document.getElementById('q-area'), h = '';
   if (q.level === 'money') { renderCash(q, area); return; }
+  if (q.pen) return;   // 手寫題的格子是 HanziWriter，畫好就不重畫（pen.js）
   if (q.item === 'write') {
     h = '<div class="cn-word">' + cnNum(q.n) + '<button class="btn-say" onclick="sayCn(curQ().n)" title="再聽一次">🔊</button></div>' + pvSlots();
   } else if (q.item === 'place') {
