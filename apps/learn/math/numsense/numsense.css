@@ -615,10 +615,10 @@ button { touch-action: manipulation; }
 .slot-shake { animation: slot-shake .45s; }
 @keyframes slot-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
-/* 轉好了按 ✓ */
+/* 轉好了按 OK（確定） */
 .slot-ok {
   width: 96px; height: 96px; margin-left: 22px; border: none; border-radius: 50%; cursor: pointer; touch-action: manipulation;
-  background: var(--ns-ok); color: var(--white); font-size: 3rem; font-weight: 900; box-shadow: 0 6px 0 var(--ns-ok-dk);
+  background: var(--ns-ok); color: var(--white); font-family: var(--num-font); font-size: 2.3rem; font-weight: 900; box-shadow: 0 6px 0 var(--ns-ok-dk);
 }
 .slot-ok:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ns-ok-dk); }
 .slot-ok.ready { animation: slot-ready 1s ease-in-out infinite; }
