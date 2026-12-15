@@ -6,6 +6,7 @@
  *   位值        看積木寫數、53 = □ 個十 □ 個一、□ 個十和 □ 個一合起來、
  *               小超市找錢（收銀機顯示找零，用十元、一元拿出來；3D 收銀台借用加減趣 shop3d.js）
  *   數的順序    一個一個往後數／倒著數／2 個 2 個數／5 個、10 個一數，數列填空
+ *   數字拉霸機  轉輪上標位值，▲▼ 讓某一位多 1、少 1，會進位退位（2.09 → 2.10），轉好拉拉桿對答案（slot.js）
  *   百數表      看左右、看上下（多 10 少 10）、只看到一小塊的拼圖塊
  *   單數與雙數  20 以內看圓點兩兩配對、100 以內看個位
  *   比大小      兩個數填 >、=、<（10 以內～一萬以內，原本在比較趣）
@@ -13,14 +14,16 @@
  *   大數的讀法／寫法  千、萬、億、兆以內的數字 ↔ 國字（原本在換算趣）
  * 複習：每個項目的原始資料（10～99 國字對照、積木 ±1 ±10、數列標在百數表、百數表鄰居、單雙數表）
  * 練習：不限題數、不顯示答對數；一定要自己答對才能下一題；第一次錯給方法提示（不講答案），之後再錯公布解法但答案要自己填。
- * 測驗：每題一次機會，錯的下一輪重考，第一輪答對 9 題以上該程度標「測驗通過」。
+ * 測驗：每題一次機會，錯的下一輪重考，第一輪答對九成以上該程度標「測驗通過」；題數 5／10／15／20 在首頁選（localStorage numsense-count）。
  * 進度存 students/{id}/progress/numsense（totalCorrect、status.{item_level}）。
  * 依賴：shared.js（db、initFirebase、sfxCorrect、sfxWrong、sfxCelebrate、showToast、escHtml、pickBestZhVoice）
  */
 'use strict';
 
-var ROUND_SIZE = 10;
-var MASTER_MIN = 9;
+var COUNT_OPTS = [5, 10, 15, 20];
+var ROUND_SIZE = 10;   // 測驗一輪的題數
+try { var _cnt = +localStorage.getItem('numsense-count'); if (COUNT_OPTS.indexOf(_cnt) >= 0) ROUND_SIZE = _cnt; } catch (e) {}
+function masterMin(n) { return Math.ceil(n * 0.9); }   // 10 題要對 9 題
 var MIX = { id: 'mix', icon: '🔀', name: '綜合', ex: '上面幾種混合' };
 
 var ITEMS = [
@@ -43,6 +46,13 @@ var ITEMS = [
     { id: 'down',  icon: '⬅️', name: '倒著數', ex: '52、51、□、49' },
     { id: 'by2',   icon: '2️⃣', name: '2 個 2 個數', ex: '14、16、□、20' },
     { id: 'by510', icon: '🖐️', name: '5 個、10 個一數', ex: '15、20、□、30' },
+    MIX
+  ] },
+  { id: 'slot', icon: '🎰', name: '數字拉霸機', ex: '2.02 多 0.01 → 2.03', levels: [
+    { id: 'i2', icon: '🔟', name: '兩位數', ex: '39 多 1 → 40' },
+    { id: 'i3', icon: '💯', name: '三位數', ex: '209 少 10 → 199' },
+    { id: 'd1', icon: '🔸', name: '一位小數', ex: '2.9 多 0.1 → 3.0' },
+    { id: 'd2', icon: '🔹', name: '二位小數', ex: '2.02 多 0.01 → 2.03' },
     MIX
   ] },
   { id: 'chart', icon: '🗓️', name: '百數表', ex: '找出被遮住的數', levels: [
@@ -109,7 +119,7 @@ function makeQuestion() {
   /* 綜合不含小超市找錢（3D 收銀台和寫數字的題目混在一起太跳） */
   if (lv === 'mix' && cfg.item !== 'write') lv = pick(it.levels.filter(function(l) { return l.id !== 'mix' && l.id !== 'money'; })).id;
   var q = { item: cfg.item, level: lv };
-  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, cmp: genCmp, est: genEst, bigread: genBig, bigwrite: genBig })[cfg.item](q);
+  ({ write: genWrite, place: genPlace, seq: genSeq, chart: genChart, oddeven: genOddEven, cmp: genCmp, est: genEst, slot: genSlot, bigread: genBig, bigwrite: genBig })[cfg.item](q);
   return q;
 }
 
@@ -333,11 +343,19 @@ function renderPickers() {
   document.getElementById('item-grid').innerHTML = ITEMS.map(function(i) {
     return card(i, i.id === cfg.item, "setItem('" + i.id + "')");
   }).join('');
+  renderCount();
   document.getElementById('level-grid').innerHTML = it.levels.map(function(l) {
     var st = levelStatus[statusKey(cfg.item, l.id)];
     return card(l, l.id === cfg.level, "setLevel('" + l.id + "')", st ? ' st-' + st : '');
   }).join('');
 }
+/* 測驗題數（練習不限題數） */
+function renderCount() {
+  document.getElementById('count-seg').innerHTML = COUNT_OPTS.map(function(n) {
+    return '<button class="count-btn' + (n === ROUND_SIZE ? ' on' : '') + '" onclick="setCount(' + n + ')">' + n + '</button>';
+  }).join('');
+}
+function setCount(n) { ROUND_SIZE = n; try { localStorage.setItem('numsense-count', String(n)); } catch (e) {} renderCount(); }
 function saveCfg() { try { localStorage.setItem('numsense-cfg', JSON.stringify(cfg)); } catch (e) {} }
 function setItem(id) { if (cfg.item !== id) { cfg.item = id; cfg.level = itemOf(id).levels[0].id; } saveCfg(); renderPickers(); }
 function setLevel(id) { cfg.level = id; saveCfg(); renderPickers(); }
@@ -368,7 +386,7 @@ function startRound(mode) {
   penReset();
   var qs = [], practice = mode === 'practice';
   for (var i = 0; i < (practice ? 1 : ROUND_SIZE); i++) qs.push(makeQuestion());
-  round = { mode: mode, qs: qs, idx: 0, correct: 0, failed: [], roundNo: 1, firstRoundCorrect: 0,
+  round = { mode: mode, size: qs.length, qs: qs, idx: 0, correct: 0, failed: [], roundNo: 1, firstRoundCorrect: 0,
             totalAnswered: 0, totalCorrect: 0, savedAnswered: 0, savedCorrect: 0 };
   document.getElementById('hud-mode').textContent = (mode === 'exam' ? '📝 測驗' : '🎯 練習') + '・' +
     itemOf(cfg.item).name + '・' + levelOf(cfg.item, cfg.level).name;
@@ -400,6 +418,7 @@ var Q_HINT = {
   money: '收銀機上寫著要找多少錢，點錢櫃裡的錢拿給客人，找好了按綠色按鈕',
   join: '合起來是多少？先填十位，再填個位',
   seq: '□ 裡應該是多少？',
+  slot: '',   // 拉霸機不放文字說明（slot.js）
   chart: '百數表裡藍色的格子是多少？',
   oddeven: '這個數是單數還是雙數？',
   cmp: '哪個數比較大？在□裡填 >、= 或 <',
@@ -428,6 +447,7 @@ function renderQuestion() {
   setKeypad(true);
   if (q.level === 'money') { cashStart(q); return; }
   if (q.pen) { penStart(q); return; }
+  if (q.slot) { slotStart(q); return; }
   renderArea();
   if (q.item === 'write') sayCn(q.n);
   if (q.item === 'bigwrite') sayText(q.cn);
@@ -487,7 +507,7 @@ function chartCell(q, n, hid) {
 function renderArea() {
   var q = curQ(), area = document.getElementById('q-area'), h = '';
   if (q.level === 'money') { renderCash(q, area); return; }
-  if (q.pen) return;   // 手寫題的格子是 HanziWriter，畫好就不重畫（pen.js）
+  if (q.pen || q.slot) return;   // 手寫題的格子是 HanziWriter，畫好就不重畫（pen.js）
   if (q.item === 'write') {
     h = '<div class="cn-word">' + cnNum(q.n) + '<button class="btn-say" onclick="sayCn(curQ().n)" title="再聽一次">🔊</button></div>' + pvSlots();
   } else if (q.item === 'place') {
@@ -546,6 +566,7 @@ function sayText(text, onEnd) {
 /* 答對時唸的話：把正確答案用國字唸一遍，讓學生把數字和讀法連起來 */
 function cnCount(d) { return d === 2 ? '兩' : CN_D[d]; }
 function answerSpeech(q) {
+  if (q.slot) return slotCnStr(slotFmt(q.target, q.L));
   if (q.item === 'cmp') return numToCn(q.a) + ['大於', '等於', '小於'][q.answerIdx] + numToCn(q.b);
   if (q.item === 'est') return numToCn(q.n) + '比較接近' + numToCn(+q.choices[q.answerIdx]);
   if (q.choices) return cnNum(q.n) + '是' + q.choices[q.answerIdx];
@@ -1153,14 +1174,14 @@ function finishRound() {
 
   var key = statusKey(cfg.item, cfg.level), prev = levelStatus[key];
   if (r.mode === 'exam') {
-    var passed = r.firstRoundCorrect >= MASTER_MIN;
+    var passed = r.firstRoundCorrect >= masterMin(r.size);
     if (passed) levelStatus[key] = 'mastered';
     else if (prev !== 'mastered') levelStatus[key] = 'practiced';
     icon.textContent = passed ? '🏆' : '💪';
     title.textContent = passed ? '測驗通過！' : '全部完成！';
-    score.innerHTML = '第一輪 <b>' + r.firstRoundCorrect + '</b> / ' + ROUND_SIZE + ' 題答對';
+    score.innerHTML = '第一輪 <b>' + r.firstRoundCorrect + '</b> / ' + r.size + ' 題答對';
     sub.textContent = passed ? '這個程度標上 ✓ 測驗通過'
-      : '第一輪答對 ' + MASTER_MIN + ' 題以上才算通過，多練習再來測驗吧' + (r.roundNo > 1 ? '（共 ' + r.roundNo + ' 輪）' : '');
+      : '第一輪答對 ' + masterMin(r.size) + ' 題以上才算通過，多練習再來測驗吧' + (r.roundNo > 1 ? '（共 ' + r.roundNo + ' 輪）' : '');
     try { passed ? sfxCelebrate() : sfxCorrect(); } catch (e) {}
   } else {
     if (!prev) levelStatus[key] = 'practiced';
@@ -1199,6 +1220,7 @@ var RV_INFO = {
   chart:   { title: '📖 百數表', sub: '點一個數，看看它的左右上下：往右多 1、往左少 1、往下多 10、往上少 10' },
   oddeven: { title: '📖 單數與雙數', sub: '紅色是單數、藍色是雙數；看個位就知道' },
   cmp: { title: '📖 比大小的方法', sub: '按「換一題」看不同的例子' },
+  slot: { title: '📖 數字拉霸機', sub: '按 ▲▼ 或在轉輪上往上、往下滑，看數怎麼變；拉右邊的拉桿會轉出一個新的數' },
   est: { title: '📖 估一估', sub: '先找正中間的數，比中間大就接近大的，比中間小就接近小的' },
   bigread:  { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' },
   bigwrite: { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' }
@@ -1250,6 +1272,10 @@ function renderReview() {
                     : '<div class="q-text"><span class="big-num">' + ex.n + '</span> 比較接近 <b>' + ex.choices[ex.answerIdx] + '</b></div>') +
       '<div class="rv-ex-body">' + explainHtml(ex, true) + '</div></div></div>' +
       '<button class="rv-tab" data-more="1">🔄 換一題</button>';
+  } else if (it === 'slot') {
+    el.innerHTML = slotReviewHtml();
+    slotReviewStart();
+    return;
   } else if (it === 'bigread' || it === 'bigwrite') {
     var b = RV.sel;
     h += '<div class="rv-focus rv-big"><div class="big-col">' + bigChart(b) +
