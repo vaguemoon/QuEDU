@@ -7,6 +7,7 @@
   --ns-odd:    #e84444;   /* 單數剩下的那一個 */
   --ns-ok:     #27ae60;
   --ns-ok-lt:  #e9f9ef;
+  --ns-ok-dk:  #1e8449;
   --ns-bad:    #e84444;
   --ns-bad-lt: #fff1f1;
   --ns-hint:   #fff8e6;
@@ -556,10 +557,10 @@ button { touch-action: manipulation; }
 .slot-eq { font-family: var(--num-font); font-size: 2.6rem; font-weight: 900; color: var(--muted); }
 
 .slot-mc { display: flex; align-items: center; justify-content: center; gap: 0; position: relative; margin: 0 auto; width: max-content; padding-top: 22px; }
-.slot-lights { position: absolute; top: 0; left: 24px; right: 24px; display: flex; justify-content: space-around; }
+.slot-lights { position: absolute; top: 0; left: 24px; right: 134px; display: flex; justify-content: space-around; }
 .slot-lights i { width: 16px; height: 16px; border-radius: 50%; background: var(--slot-off); border: 2px solid var(--slot-gold-dk); }
-.slot-mc.slot-win .slot-lights i { animation: slot-blink .3s steps(1) infinite; }
-.slot-mc.slot-win .slot-lights i:nth-child(odd) { animation-delay: .15s; }
+.slot-mc.slot-won .slot-lights i { animation: slot-blink .3s steps(1) infinite; }
+.slot-mc.slot-won .slot-lights i:nth-child(odd) { animation-delay: .15s; }
 @keyframes slot-blink { 0% { background: var(--slot-gold); } 50% { background: var(--slot-off); } }
 .slot-body {
   position: relative; display: flex; align-items: center; padding: 18px 22px 18px;
@@ -584,6 +585,12 @@ button { touch-action: manipulation; }
 .slot-arr:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--slot-gold-dk); }
 .slot-arr.slot-hint { animation: slot-hint 0.8s ease-in-out infinite; background: var(--white); }
 @keyframes slot-hint { 50% { transform: scale(1.18); box-shadow: 0 0 0 6px var(--white); } }
+/* 大範圍題的提示：要轉幾格 */
+.slot-arr { position: relative; }
+.slot-arr[data-cnt]::after {
+  content: attr(data-cnt); position: absolute; top: -10px; right: -8px; padding: 1px 7px; border-radius: 10px;
+  background: var(--text); color: var(--white); font-family: var(--num-font); font-size: 1rem; font-weight: 900;
+}
 .slot-arr.slot-tap { animation: slot-tap .5s; }
 @keyframes slot-tap { 40% { transform: translateY(4px) scale(.92); } }
 .slot-win {
@@ -607,6 +614,20 @@ button { touch-action: manipulation; }
 .slot-dot { width: 20px; height: 20px; margin-top: calc(var(--slot-cell) * 0.7); border-radius: 50%; background: var(--white); flex-shrink: 0; }
 .slot-shake { animation: slot-shake .45s; }
 @keyframes slot-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* 轉好了按 ✓ */
+.slot-ok {
+  width: 96px; height: 96px; margin-left: 22px; border: none; border-radius: 50%; cursor: pointer; touch-action: manipulation;
+  background: var(--ns-ok); color: var(--white); font-size: 3rem; font-weight: 900; box-shadow: 0 6px 0 var(--ns-ok-dk);
+}
+.slot-ok:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ns-ok-dk); }
+.slot-ok.ready { animation: slot-ready 1s ease-in-out infinite; }
+@keyframes slot-ready { 50% { transform: scale(1.12); } }
+.slot-mc.slot-won .slot-ok { visibility: hidden; }
+.slot-mc.ok-below { flex-direction: column; gap: 14px; }
+.slot-mc.ok-below .slot-lights { right: 24px; }
+.slot-mc.ok-below .slot-ok { margin-left: 0; }
+.slot-ans-ok { color: var(--ns-ok); }
 
 /* 複習：拉霸機＋現在的數和讀法 */
 .slot-rv { display: flex; flex-direction: column; align-items: center; gap: 22px; }

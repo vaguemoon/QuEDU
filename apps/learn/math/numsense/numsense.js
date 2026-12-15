@@ -307,6 +307,9 @@ function numToCn(n) {
   return out;
 }
 
+/* 唸出來的讀法：開頭的 2 後面接百、千、萬…要唸「兩」（228 → 兩百二十八、2000 → 兩千），寫法判分仍然二、兩都對 */
+function cnSay(n) { return numToCn(n).replace(/^二(?=[百千萬億兆])/, '兩'); }
+
 /* 判分前統一寫法：「兩百／兩千／兩萬…」＝「二」；開頭或「零」後面的「一十」＝「十」 */
 function cnNormalize(str) {
   return String(str).replace(/兩(?=[百千萬億兆])/g, '二').replace(/(^|零)一十/g, '$1十');
@@ -452,7 +455,7 @@ function renderQuestion() {
   if (q.slot) { slotStart(q); return; }
   renderArea();
   if (q.item === 'write') sayCn(q.n);
-  if (q.item === 'bigwrite') sayText(q.cn);
+  if (q.item === 'bigwrite') sayText(cnSay(q.n));
 }
 
 function resetInput(q) {
@@ -526,7 +529,7 @@ function renderArea() {
   } else if (q.item === 'bigread') {
     h = '<div class="big-col"><div class="big-num">' + q.n + '</div><div class="q-text">讀作 ' + slotHtml(0) + '</div></div>';
   } else if (q.item === 'bigwrite') {
-    h = '<div class="big-col"><div class="cn-word cn-long">' + q.cn + '<button class="btn-say" onclick="sayText(curQ().cn)" title="再聽一次">🔊</button></div>' +
+    h = '<div class="big-col"><div class="cn-word cn-long">' + q.cn + '<button class="btn-say" onclick="sayText(cnSay(curQ().n))" title="再聽一次">🔊</button></div>' +
         '<div class="q-text">寫作 ' + slotHtml(0) + '</div></div>';
   } else if (q.item === 'cmp') {
     var box = '<span class="slot cmp-box' + (q.done ? ' right' : '') + '">' + (q.done ? q.choices[q.answerIdx] : '') + '</span>';
@@ -569,10 +572,10 @@ function sayText(text, onEnd) {
 function cnCount(d) { return d === 2 ? '兩' : CN_D[d]; }
 function answerSpeech(q) {
   if (q.slot) return slotCnStr(slotFmt(q.target, q.L));
-  if (q.item === 'cmp') return numToCn(q.a) + ['大於', '等於', '小於'][q.answerIdx] + numToCn(q.b);
-  if (q.item === 'est') return numToCn(q.n) + '比較接近' + numToCn(+q.choices[q.answerIdx]);
+  if (q.item === 'cmp') return cnSay(q.a) + ['大於', '等於', '小於'][q.answerIdx] + cnSay(q.b);
+  if (q.item === 'est') return cnSay(q.n) + '比較接近' + cnSay(+q.choices[q.answerIdx]);
   if (q.choices) return cnNum(q.n) + '是' + q.choices[q.answerIdx];
-  if (q.cn) return q.cn;
+  if (q.cn) return cnSay(q.n);
   if (q.item === 'seq' || q.item === 'chart') return cnNum(+q.slots[0].ans);
   var t = Math.floor(q.n / 10), o = q.n % 10;
   if (q.item === 'place') return cnNum(q.n) + '是' + cnCount(t) + '個十' + (o ? '和' + cnCount(o) + '個一' : '');
@@ -1357,13 +1360,13 @@ document.getElementById('rv-body').addEventListener('pointerdown', function(e) {
   if ((x = t.closest('[data-seq]'))) { RV.seq = x.dataset.seq; renderReview(); return; }
   if ((x = t.closest('[data-d]'))) { RV.n = Math.max(0, Math.min(99, RV.n + parseInt(x.dataset.d, 10))); renderReview(); return; }
   if ((x = t.closest('[data-say]'))) { if (+x.dataset.say) sayCn(+x.dataset.say); return; }
-  if ((x = t.closest('[data-say-cn]'))) { sayText(numToCn(+x.dataset.sayCn)); return; }
+  if ((x = t.closest('[data-say-cn]'))) { sayText(cnSay(+x.dataset.sayCn)); return; }
   if ((x = t.closest('[data-more]'))) { RV.item === 'cmp' || RV.item === 'est' ? rvExample() : rvBigList(); renderReview(); return; }
   if ((x = t.closest('[data-n]'))) {
     var big = RV.item === 'bigread' || RV.item === 'bigwrite';
     if (!big && RV.item !== 'write' && RV.item !== 'chart') return;
     RV.sel = +x.dataset.n; renderReview();
-    big ? sayText(numToCn(RV.sel)) : sayCn(RV.sel);
+    big ? sayText(cnSay(RV.sel)) : sayCn(RV.sel);
   }
 });
 
