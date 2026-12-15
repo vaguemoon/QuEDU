@@ -54,6 +54,13 @@
     </div>
 
     <div class="et-toolbar">
+      <div class="et-para-group" id="et-para-group">
+        <span class="et-rate-label">段落</span>
+        <button class="et-font-btn" onclick="etParaStep(-1)">◀ 上一段</button>
+        <span class="et-para-label" id="et-para-label"></span>
+        <button class="et-font-btn" onclick="etParaStep(1)">下一段 ▶</button>
+        <button class="et-font-btn et-para-all" id="et-para-all" onclick="etParaAll()">全部</button>
+      </div>
       <div class="et-adjust-group">
         <div class="et-font-group">
           <span class="et-rate-label">字體</span>

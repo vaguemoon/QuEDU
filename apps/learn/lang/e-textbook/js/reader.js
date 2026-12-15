@@ -137,6 +137,7 @@ function renderReaderPage() {
   etCancelSpeak();
   etClearReadingHighlight();
   etCloseLookup();
+  etParaFocus = -1;
 
   etRenderProgress();
   renderFoundWordsPanel();
@@ -181,63 +182,134 @@ function _etRenderLineHtml(li) {
     '</div>';
 }
 
-/* 課文正文渲染。插入過圖片的課文（［圖:docId］標記行，見課文編輯後台「插入圖片」）改成
-   左右兩欄的 grid：左欄課文、右欄配圖，圖片行不會插在閱讀動線中間打斷閱讀——
-   插入點之後緊接的那一段文字，才是這張圖真正要配的段落，所以圖片歸給「它後面那一段」，
-   跟它同一個 grid row，兩欄高度各自撐開、靠 grid 自動對齊，不用量座標算 CSS top。
-   完全沒有插圖的課文（多數情況）維持原本的單欄排版，不用為了用不到的圖片欄位多留白邊。 */
-function etRenderText() {
-  var wrap = document.getElementById('et-text-wrap');
-  if (!wrap) return;
-  if (!etLines.length) {
-    wrap.innerHTML = '<div class="et-empty">這一課還沒有課文全文，請請老師到後台補上。</div>';
-    return;
-  }
+/* ── 段落：課文切成一段一段，每段一個有編號的框，相鄰兩段底色不同，學生一眼看得出段落；
+   點段落編號（或工具列 ◀ ▶）可以「聚焦」某一段：那一段亮起來、其他段變淡，老師說「現在讀第二段」學生就找得到。
+   分段規則：課文裡有空行 → 用空行分段；完全沒空行（Word 轉進來常見，一行就是一段）→ 每一行一段。
+   開頭第一段如果只有一行、很短、沒有句號這類結尾標點，當作題目，不編號。
+   插過圖的課文（［圖:docId］標記行，見課文編輯後台「插入圖片」）改成左右兩欄：左欄段落、右欄配圖，
+   插入點之後緊接的那一段才是這張圖要配的段落，所以圖片歸給「它後面那一段」，兩欄靠 grid 自動對齊。 ── */
+var etParas = [];        // [{ lineIdxs: [...], image: docId|null, title: bool }]
+var etParaFocus = -1;    // 聚焦第幾段（etParas 的索引），-1＝沒有聚焦、全部一樣亮
 
-  var hasImage = etLines.some(function(l) { return !!l.image; });
-
-  if (!hasImage) {
-    wrap.classList.remove('et-text-wrap-wide');
-    wrap.innerHTML = etLines.map(function(line, li) {
-      if (line.blank) return '<div class="et-line et-line-blank" data-line-idx="' + li + '"></div>';
-      return _etRenderLineHtml(li);
-    }).join('');
-    etHighlightFoundWords();
-    etAttachPointerHandlers();
-    return;
-  }
-
-  /* 依空行分段（圖片標記行自己單獨成一組時，歸給後面那一段當配圖，不單獨佔一個 row） */
-  var groups = [];
-  var current = [];
+function _etBuildParas() {
+  var hasBlank = etLines.some(function(l) { return l.blank; });
+  var groups = [], current = [];
   etLines.forEach(function(line, li) {
     if (line.blank) { if (current.length) { groups.push(current); current = []; } return; }
+    /* 沒有空行的課文：每一行自己一段（圖片標記行也自己一組，下面再歸給後面那段） */
+    if (!hasBlank && current.length) { groups.push(current); current = []; }
     current.push(li);
   });
   if (current.length) groups.push(current);
 
-  var rows = [];
-  var pendingImage = null;
+  var paras = [], pendingImage = null;
   groups.forEach(function(lineIdxs) {
-    if (lineIdxs.length === 1 && etLines[lineIdxs[0]].image) {
-      pendingImage = etLines[lineIdxs[0]].image;
-      return;
-    }
-    rows.push({ lineIdxs: lineIdxs, image: pendingImage });
+    var imgs = lineIdxs.filter(function(li) { return etLines[li].image; });
+    var text = lineIdxs.filter(function(li) { return !etLines[li].image; });
+    if (!text.length) { pendingImage = etLines[imgs[imgs.length - 1]].image; return; }
+    paras.push({ lineIdxs: text, image: pendingImage || (imgs.length ? etLines[imgs[0]].image : null), title: false });
     pendingImage = null;
   });
-  if (pendingImage) rows.push({ lineIdxs: [], image: pendingImage });
+  if (pendingImage) paras.push({ lineIdxs: [], image: pendingImage, title: false });
 
-  wrap.classList.add('et-text-wrap-wide');
-  wrap.innerHTML = '<div class="et-para-grid">' + rows.map(function(row) {
-    var textHtml = row.lineIdxs.map(function(li) { return _etRenderLineHtml(li); }).join('');
-    var url = row.image ? etWordImageById[row.image] : '';
-    var imageHtml = url ? '<img class="et-para-img" src="' + url + '" alt="">' : '';
-    return '<div class="et-para">' + textHtml + '</div><div class="et-para-image">' + imageHtml + '</div>';
-  }).join('') + '</div>';
+  var first = paras[0];
+  if (paras.length > 1 && first && first.lineIdxs.length === 1) {
+    var t = etLines[first.lineIdxs[0]].text;
+    if (t.length <= 14 && !/[。！？；：，…」』]$/.test(t)) first.title = true;
+  }
+  return paras;
+}
+function _etIsNumbered(p) { return !p.title && p.lineIdxs.length > 0; }
+/* 第幾段（給學生看的編號，題目不算） */
+function _etParaNo(k) {
+  var n = 0;
+  for (var i = 0; i <= k; i++) if (_etIsNumbered(etParas[i])) n++;
+  return n;
+}
+function _etParaCount() { return etParas.filter(_etIsNumbered).length; }
 
+function _etParaHtml(p, k) {
+  if (!p.lineIdxs.length) return '';
+  var lines = p.lineIdxs.map(function(li) { return _etRenderLineHtml(li); }).join('');
+  if (p.title) return '<div class="et-pblock et-pblock-title" data-para="' + k + '">' + lines + '</div>';
+  var no = _etParaNo(k);
+  return '<div class="et-pblock' + (no % 2 ? '' : ' et-pblock-alt') + '" data-para="' + k + '">' +
+    '<button class="et-para-no" onclick="etParaTap(' + k + ')">第 ' + no + ' 段</button>' + lines + '</div>';
+}
+
+/* 課文正文渲染 */
+function etRenderText() {
+  var wrap = document.getElementById('et-text-wrap');
+  if (!wrap) return;
+  if (!etLines.length) {
+    etParas = []; _etRenderParaUI();
+    wrap.innerHTML = '<div class="et-empty">這一課還沒有課文全文，請請老師到後台補上。</div>';
+    return;
+  }
+  etParas = _etBuildParas();
+  if (etParaFocus >= etParas.length) etParaFocus = -1;
+
+  if (!etParas.some(function(p) { return !!p.image; })) {
+    wrap.classList.remove('et-text-wrap-wide');
+    wrap.innerHTML = etParas.map(_etParaHtml).join('');
+  } else {
+    wrap.classList.add('et-text-wrap-wide');
+    wrap.innerHTML = '<div class="et-para-grid">' + etParas.map(function(p, k) {
+      var url = p.image ? etWordImageById[p.image] : '';
+      return '<div class="et-para">' + _etParaHtml(p, k) + '</div>' +
+        '<div class="et-para-image">' + (url ? '<img class="et-para-img" src="' + url + '" alt="">' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  _etApplyParaFocus(false);
   etHighlightFoundWords();
   etAttachPointerHandlers();
+}
+
+/* ── 段落聚焦 ── */
+function _etApplyParaFocus(scroll) {
+  var wrap = document.getElementById('et-text-wrap');
+  if (wrap) wrap.classList.toggle('et-focus-on', etParaFocus >= 0);
+  document.querySelectorAll('.et-pblock[data-para]').forEach(function(el) {
+    el.classList.toggle('et-pblock-focus', +el.dataset.para === etParaFocus);
+  });
+  _etRenderParaUI();
+  if (scroll && etParaFocus >= 0) {
+    var el = document.querySelector('.et-pblock[data-para="' + etParaFocus + '"]');
+    /* 捲到這一段的開頭，但要留出上面釘住的進度列＋工具列（平板直放時工具列會折成兩行，高度不固定） */
+    var head = document.querySelector('.et-sticky-head');
+    if (el) {
+      el.style.scrollMarginTop = ((head ? head.offsetHeight : 140) + 30) + 'px';
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+}
+/* 點段落編號：聚焦這一段；再點一次（已經聚焦的那段）就取消聚焦 */
+function etParaTap(k) {
+  etParaFocus = etParaFocus === k ? -1 : k;
+  _etApplyParaFocus(etParaFocus >= 0);
+}
+/* 工具列 ◀ ▶：上一段／下一段（跳過題目）；還沒聚焦時 ▶ 從第一段開始、◀ 從最後一段開始 */
+function etParaStep(dir) {
+  var list = [];
+  etParas.forEach(function(p, k) { if (_etIsNumbered(p)) list.push(k); });
+  if (!list.length) return;
+  var pos = list.indexOf(etParaFocus);
+  pos = pos < 0 ? (dir > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, pos + dir));
+  etParaFocus = list[pos];
+  _etApplyParaFocus(true);
+}
+function etParaAll() { etParaFocus = -1; _etApplyParaFocus(false); }
+function _etParaOfLine(li) {
+  for (var k = 0; k < etParas.length; k++) if (etParas[k].lineIdxs.indexOf(li) >= 0) return k;
+  return -1;
+}
+function _etRenderParaUI() {
+  var lab = document.getElementById('et-para-label'), all = document.getElementById('et-para-all');
+  var n = _etParaCount(), on = etParaFocus >= 0 && _etIsNumbered(etParas[etParaFocus]);
+  if (lab) lab.textContent = on ? '第 ' + _etParaNo(etParaFocus) + ' 段／共 ' + n + ' 段' : '共 ' + n + ' 段';
+  if (all) all.classList.toggle('on', !on);
+  var grp = document.getElementById('et-para-group');
+  if (grp) grp.style.display = n > 1 ? '' : 'none';
 }
 
 /* 把「已找到」的生字詞標記到對應字元 span 上（在每行文字裡找出所有出現位置） */
@@ -431,6 +503,9 @@ function etSpeakLine(li) {
   var line = etLines[li];
   if (!line || line.blank || !line.text) return;
   etClearReadingHighlight();
+  /* 正在聚焦某一段時，唸別段的句子，聚焦跟著移過去 */
+  var pk = _etParaOfLine(li);
+  if (etParaFocus >= 0 && pk >= 0 && pk !== etParaFocus) { etParaFocus = pk; _etApplyParaFocus(false); }
   var lineEl = document.querySelector('.et-line[data-line-idx="' + li + '"]');
   if (lineEl) lineEl.classList.add('et-line-reading');
   etSpeakWithCallback(line.text, function() {

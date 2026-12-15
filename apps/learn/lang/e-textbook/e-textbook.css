@@ -144,6 +144,39 @@
   .et-para-grid { grid-template-columns: 1fr; }
   .et-para-image { justify-content: flex-start; padding-top: 0; margin-bottom: 8px; }
 }
+/* ── 段落：每段一個框、相鄰兩段底色不同，左上角標「第 N 段」；聚焦時那一段亮、其他段變淡 ── */
+:root {
+  --et-para-a:   #ffffff;   /* 單數段底色 */
+  --et-para-b:   #eef4fb;   /* 雙數段底色 */
+  --et-para-bd:  #c9d9ea;   /* 段落框 */
+  --et-focus-bg: #fff8dc;   /* 聚焦的那一段 */
+  --et-focus-bd: #f0b429;
+  --et-focus-no: #e08e0b;
+  --et-focus-glow: rgba(240, 180, 41, .35);
+}
+.et-pblock {
+  position: relative; margin: 0 0 26px; padding: 26px 14px 4px;
+  background: var(--et-para-a); border: 2px solid var(--et-para-bd); border-left-width: 8px; border-radius: 14px;
+  transition: opacity .25s, background .25s, border-color .25s, box-shadow .25s;
+}
+.et-pblock-alt { background: var(--et-para-b); }
+.et-pblock-title { padding-top: 4px; border: none; background: transparent; }
+.et-pblock-title .et-line { justify-content: center; }
+.et-para-no {
+  position: absolute; top: -16px; left: 12px; padding: 3px 16px; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--et-para-bd); background: var(--white); color: var(--blue-dk);
+  font-family: 'Noto Sans TC', sans-serif; font-size: 1rem; font-weight: 900; line-height: 1.5;
+}
+.et-text-wrap.et-focus-on .et-pblock { opacity: .3; }
+.et-text-wrap.et-focus-on .et-pblock.et-pblock-focus {
+  opacity: 1; background: var(--et-focus-bg); border-color: var(--et-focus-bd); box-shadow: 0 4px 18px var(--et-focus-glow);
+}
+.et-pblock-focus .et-para-no { background: var(--et-focus-no); border-color: var(--et-focus-no); color: var(--white); font-size: 1.15rem; }
+.et-pblock-focus .et-para-no::before { content: '👉 '; }
+.et-para-group { display: flex; align-items: center; gap: 6px; }
+.et-para-label { min-width: 8.5em; text-align: center; font-size: .95rem; font-weight: 900; color: var(--blue-dk); }
+.et-para-all.on { background: var(--blue); color: var(--white); border-color: var(--blue); }
+
 .et-empty { color: var(--muted); font-size: .95rem; text-align: center; padding: 40px 0; }
 .et-font-loading {
   display: none; max-width: 900px; margin: 0 auto; padding: 60px 20px; text-align: center;
