@@ -6,7 +6,8 @@
  *   位值        看積木寫數、53 = □ 個十 □ 個一、□ 個十和 □ 個一合起來、
  *               小超市找錢（收銀機顯示找零，用十元、一元拿出來；3D 收銀台借用加減趣 shop3d.js）
  *   數的順序    一個一個往後數／倒著數／2 個 2 個數／5 個、10 個一數，數列填空
- *   數字拉霸機  轉輪上標位值，▲▼ 讓某一位多 1、少 1，會進位退位（2.09 → 2.10），轉好拉拉桿對答案（slot.js）
+ *   數字拉霸機  轉輪上標位值，▲▼ 讓某一位多 1、少 1，會進位退位（2.09 → 2.10），轉好停一下自動對答案；
+ *               轉輪範圍（例如千位～百分位）在首頁自己選（slot.js）
  *   百數表      看左右、看上下（多 10 少 10）、只看到一小塊的拼圖塊
  *   單數與雙數  20 以內看圓點兩兩配對、100 以內看個位
  *   比大小      兩個數填 >、=、<（10 以內～一萬以內，原本在比較趣）
@@ -48,12 +49,9 @@ var ITEMS = [
     { id: 'by510', icon: '🖐️', name: '5 個、10 個一數', ex: '15、20、□、30' },
     MIX
   ] },
+  /* 拉霸機沒有固定的程度：首頁選最大、最小的位（slot.js 的 slotRangeHtml），程度 id 是 h{最大位}d{小數位數} */
   { id: 'slot', icon: '🎰', name: '數字拉霸機', ex: '2.02 多 0.01 → 2.03', levels: [
-    { id: 'i2', icon: '🔟', name: '兩位數', ex: '39 多 1 → 40' },
-    { id: 'i3', icon: '💯', name: '三位數', ex: '209 少 10 → 199' },
-    { id: 'd1', icon: '🔸', name: '一位小數', ex: '2.9 多 0.1 → 3.0' },
-    { id: 'd2', icon: '🔹', name: '二位小數', ex: '2.02 多 0.01 → 2.03' },
-    MIX
+    { id: 'h0d2', icon: '🎰', name: '個位～百分位', ex: '2.02 多 0.01 → 2.03' }
   ] },
   { id: 'chart', icon: '🗓️', name: '百數表', ex: '找出被遮住的數', levels: [
     { id: 'lr',    icon: '↔️', name: '看左右', ex: '46 的右邊是 □' },
@@ -101,7 +99,10 @@ var lastMode = 'practice';
 function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function itemOf(id) { return ITEMS.find(function(i) { return i.id === id; }); }
-function levelOf(item, id) { return itemOf(item).levels.find(function(l) { return l.id === id; }); }
+function levelOf(item, id) {
+  if (item === 'slot') return { id: id, name: slotRangeName(id) };
+  return itemOf(item).levels.find(function(l) { return l.id === id; });
+}
 
 var CN_D = '零一二三四五六七八九';
 /* 1～99 的國字讀法：十二、二十、五十三（開頭的一十讀成十） */
@@ -333,7 +334,7 @@ function statusKey(item, level) { return item + '_' + level; }
 
 function renderPickers() {
   var it = itemOf(cfg.item) || ITEMS[0];
-  if (!it.levels.some(function(l) { return l.id === cfg.level; })) cfg.level = it.levels[0].id;
+  if (cfg.item === 'slot' ? !/^h[0-4]d[0-3]$/.test(cfg.level) : !it.levels.some(function(l) { return l.id === cfg.level; })) cfg.level = it.levels[0].id;
   function card(x, on, onclick, extraCls) {
     return '<button class="pick-card' + (on ? ' on' : '') + (extraCls || '') + '" onclick="' + onclick + '">' +
       '<span class="pick-icon">' + x.icon + '</span>' +
@@ -344,6 +345,7 @@ function renderPickers() {
     return card(i, i.id === cfg.item, "setItem('" + i.id + "')");
   }).join('');
   renderCount();
+  if (cfg.item === 'slot') { document.getElementById('level-grid').innerHTML = slotRangeHtml(); return; }
   document.getElementById('level-grid').innerHTML = it.levels.map(function(l) {
     var st = levelStatus[statusKey(cfg.item, l.id)];
     return card(l, l.id === cfg.level, "setLevel('" + l.id + "')", st ? ' st-' + st : '');
@@ -1220,7 +1222,7 @@ var RV_INFO = {
   chart:   { title: '📖 百數表', sub: '點一個數，看看它的左右上下：往右多 1、往左少 1、往下多 10、往上少 10' },
   oddeven: { title: '📖 單數與雙數', sub: '紅色是單數、藍色是雙數；看個位就知道' },
   cmp: { title: '📖 比大小的方法', sub: '按「換一題」看不同的例子' },
-  slot: { title: '📖 數字拉霸機', sub: '按 ▲▼ 或在轉輪上往上、往下滑，看數怎麼變；拉右邊的拉桿會轉出一個新的數' },
+  slot: { title: '📖 數字拉霸機', sub: '按 ▲▼ 或在轉輪上往上、往下滑，看數怎麼變' },
   est: { title: '📖 估一估', sub: '先找正中間的數，比中間大就接近大的，比中間小就接近小的' },
   bigread:  { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' },
   bigwrite: { title: '📖 大數的讀法和寫法', sub: '點一個數，看它的數位表、聽它的讀法' }

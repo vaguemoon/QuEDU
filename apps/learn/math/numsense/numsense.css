@@ -543,7 +543,9 @@ button { touch-action: manipulation; }
   --ns-tenth-lt:  #ddf5ef;
   --ns-hundth:    #c0398b;   /* 百分位 */
   --ns-hundth-lt: #fbe6f2;
-  --slot-cell: 92px;
+  --ns-wan:       #2c3e50;   /* 萬位 */
+  --ns-tho:       #b7950b;   /* 千位 */
+  --ns-thouth:    #5d6d7e;   /* 千分位 */
 }
 .slot-q { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
 .slot-from { font-family: var(--num-font); font-size: 3rem; font-weight: 900; color: var(--text); }
@@ -554,7 +556,7 @@ button { touch-action: manipulation; }
 .slot-eq { font-family: var(--num-font); font-size: 2.6rem; font-weight: 900; color: var(--muted); }
 
 .slot-mc { display: flex; align-items: center; justify-content: center; gap: 0; position: relative; margin: 0 auto; width: max-content; padding-top: 22px; }
-.slot-lights { position: absolute; top: 0; left: 24px; right: 110px; display: flex; justify-content: space-around; }
+.slot-lights { position: absolute; top: 0; left: 24px; right: 24px; display: flex; justify-content: space-around; }
 .slot-lights i { width: 16px; height: 16px; border-radius: 50%; background: var(--slot-off); border: 2px solid var(--slot-gold-dk); }
 .slot-mc.slot-win .slot-lights i { animation: slot-blink .3s steps(1) infinite; }
 .slot-mc.slot-win .slot-lights i:nth-child(odd) { animation-delay: .15s; }
@@ -566,14 +568,17 @@ button { touch-action: manipulation; }
 }
 .slot-reels { display: flex; align-items: center; gap: 12px; }
 .slot-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.slot-lab { min-width: 92px; padding: 4px 8px; border-radius: 10px; text-align: center; font-size: 1.15rem; font-weight: 900; background: var(--white); }
+.slot-lab { width: var(--slot-w); padding: 4px 0; border-radius: 10px; text-align: center; font-size: var(--slot-lab); white-space: nowrap; font-weight: 900; background: var(--white); }
 .p-hun .slot-lab    { color: var(--ns-hun);    box-shadow: inset 0 0 0 3px var(--ns-hun); }
 .p-ten .slot-lab    { color: var(--ns-ten);    box-shadow: inset 0 0 0 3px var(--ns-ten); }
 .p-one .slot-lab    { color: var(--ns-one);    box-shadow: inset 0 0 0 3px var(--ns-one); }
 .p-tenth .slot-lab  { color: var(--ns-tenth);  box-shadow: inset 0 0 0 3px var(--ns-tenth); }
 .p-hundth .slot-lab { color: var(--ns-hundth); box-shadow: inset 0 0 0 3px var(--ns-hundth); }
+.p-wan .slot-lab    { color: var(--ns-wan);    box-shadow: inset 0 0 0 3px var(--ns-wan); }
+.p-tho .slot-lab    { color: var(--ns-tho);    box-shadow: inset 0 0 0 3px var(--ns-tho); }
+.p-thouth .slot-lab { color: var(--ns-thouth); box-shadow: inset 0 0 0 3px var(--ns-thouth); }
 .slot-arr {
-  width: 92px; height: 54px; border: none; border-radius: 14px; cursor: pointer; touch-action: manipulation;
+  width: var(--slot-w); height: 54px; border: none; border-radius: 14px; cursor: pointer; touch-action: manipulation;
   background: var(--slot-gold); color: var(--slot-body-dk); font-size: 1.7rem; font-weight: 900; box-shadow: 0 4px 0 var(--slot-gold-dk);
 }
 .slot-arr:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--slot-gold-dk); }
@@ -582,7 +587,7 @@ button { touch-action: manipulation; }
 .slot-arr.slot-tap { animation: slot-tap .5s; }
 @keyframes slot-tap { 40% { transform: translateY(4px) scale(.92); } }
 .slot-win {
-  position: relative; width: 92px; height: calc(var(--slot-cell) * 1.7); overflow: hidden; touch-action: none; cursor: ns-resize;
+  position: relative; width: var(--slot-w); height: calc(var(--slot-cell) * 1.7); overflow: hidden; touch-action: none; cursor: ns-resize;
   background: var(--slot-win-bg); border: 4px solid var(--slot-gold-dk); border-radius: 12px;
 }
 /* 上下淡出，看起來像圓筒在轉 */
@@ -593,31 +598,15 @@ button { touch-action: manipulation; }
 .slot-strip { display: flex; flex-direction: column; margin-top: calc(var(--slot-cell) * -0.65); transition: transform .26s cubic-bezier(.3,1.4,.5,1); }
 .slot-strip span {
   height: var(--slot-cell); display: flex; align-items: center; justify-content: center;
-  font-family: var(--num-font); font-size: 4.2rem; font-weight: 900; color: var(--muted);
+  font-family: var(--num-font); font-size: var(--slot-font); font-weight: 900; color: var(--muted);
 }
 .slot-strip span.cur { color: var(--text); }
 .slot-strip span.cur.dim { color: var(--ns-mute); }
 .slot-col.slot-carry .slot-win { animation: slot-carry .5s; }
 @keyframes slot-carry { 0% { box-shadow: 0 0 0 6px var(--slot-gold); } }
-.slot-dot { width: 20px; height: 20px; margin-top: 64px; border-radius: 50%; background: var(--white); flex-shrink: 0; }
-.slot-reset {
-  position: absolute; left: -26px; bottom: -22px; width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
-  border: 3px solid var(--slot-gold-dk); background: var(--white); font-size: 1.6rem; font-weight: 900; color: var(--slot-body-dk);
-}
+.slot-dot { width: 20px; height: 20px; margin-top: calc(var(--slot-cell) * 0.7); border-radius: 50%; background: var(--white); flex-shrink: 0; }
 .slot-shake { animation: slot-shake .45s; }
 @keyframes slot-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-
-/* 拉桿：點一下或往下拉 */
-.slot-lever { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; cursor: pointer; touch-action: none; user-select: none; }
-.slot-lever-arm { display: flex; flex-direction: column; align-items: center; height: 200px; transform-origin: 50% 100%; transition: transform .2s; }
-.slot-knob { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--white), var(--slot-body) 45%, var(--slot-body-dk)); box-shadow: 0 4px 8px rgba(0,0,0,.25); }
-.slot-rod { width: 14px; flex: 1; background: linear-gradient(90deg, #9aa4ad, #e6ebef, #9aa4ad); border-radius: 0 0 7px 7px; }
-.slot-lever-lab { font-size: 1.05rem; font-weight: 900; color: var(--muted); }
-.slot-lever.ready .slot-knob { animation: slot-ready 1s ease-in-out infinite; }
-.slot-lever.ready .slot-lever-lab { color: var(--slot-body); }
-@keyframes slot-ready { 50% { transform: translateY(14px) scale(1.12); } }
-.slot-lever.pull .slot-lever-arm { animation: slot-pull .55s; }
-@keyframes slot-pull { 45% { transform: scaleY(-0.55); } }
 
 /* 複習：拉霸機＋現在的數和讀法 */
 .slot-rv { display: flex; flex-direction: column; align-items: center; gap: 22px; }
@@ -625,9 +614,30 @@ button { touch-action: manipulation; }
 .slot-read-n { font-family: var(--num-font); font-size: 3.2rem; font-weight: 900; color: var(--text); }
 .slot-read-cn { font-size: 2.2rem; font-weight: 900; color: var(--blue-dk); }
 
-@media (max-width: 900px) {
-  :root { --slot-cell: 80px; }
-  .slot-arr, .slot-win { width: 80px; }
-  .slot-lab { min-width: 80px; font-size: 1rem; }
-  .slot-strip span { font-size: 3.6rem; }
+/* 首頁：選最大、最小的位 */
+.slot-rg { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; background: var(--white); border: 3px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.slot-rg-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.slot-rg-lab { width: 6em; font-size: 1.1rem; font-weight: 900; color: var(--text); }
+.slot-rg-btn {
+  padding: 10px 16px; border: 3px solid var(--border); border-radius: 12px; background: var(--white); cursor: pointer;
+  font-family: inherit; font-size: 1.1rem; font-weight: 900; color: var(--muted);
 }
+.slot-rg-btn.on { color: var(--white); }
+.slot-rg-btn.on.p-wan { background: var(--ns-wan); border-color: var(--ns-wan); }
+.slot-rg-btn.on.p-tho { background: var(--ns-tho); border-color: var(--ns-tho); }
+.slot-rg-btn.on.p-hun { background: var(--ns-hun); border-color: var(--ns-hun); }
+.slot-rg-btn.on.p-ten { background: var(--ns-ten); border-color: var(--ns-ten); }
+.slot-rg-btn.on.p-one { background: var(--ns-one); border-color: var(--ns-one); }
+.slot-rg-btn.on.p-tenth { background: var(--ns-tenth); border-color: var(--ns-tenth); }
+.slot-rg-btn.on.p-hundth { background: var(--ns-hundth); border-color: var(--ns-hundth); }
+.slot-rg-btn.on.p-thouth { background: var(--ns-thouth); border-color: var(--ns-thouth); }
+.slot-rg-prev { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 2px dashed var(--border); }
+.slot-rg-cell { min-width: 4.2em; padding: 18px 4px 6px; border-radius: 8px; text-align: center; font-size: .85rem; font-weight: 900; color: var(--white); }
+.slot-rg-cell.p-wan { background: var(--ns-wan); } .slot-rg-cell.p-tho { background: var(--ns-tho); } .slot-rg-cell.p-hun { background: var(--ns-hun); }
+.slot-rg-cell.p-ten { background: var(--ns-ten); } .slot-rg-cell.p-one { background: var(--ns-one); } .slot-rg-cell.p-tenth { background: var(--ns-tenth); }
+.slot-rg-cell.p-hundth { background: var(--ns-hundth); } .slot-rg-cell.p-thouth { background: var(--ns-thouth); }
+.slot-rg-dot { width: 10px; height: 10px; margin-bottom: 4px; border-radius: 50%; background: var(--text); }
+.slot-rg-n { margin-left: 10px; font-size: 1.05rem; font-weight: 900; color: var(--muted); display: inline-flex; gap: 10px; align-items: center; }
+.slot-rg-st { padding: 2px 10px; border-radius: 8px; font-size: .9rem; }
+.slot-rg-st.st-mastered { background: var(--ns-ok-lt); color: var(--ns-ok); }
+.slot-rg-st.st-practiced { background: var(--blue-lt); color: var(--blue-dk); }

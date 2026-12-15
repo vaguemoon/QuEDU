@@ -1,27 +1,39 @@
 /* slot.js — 數字拉霸機：轉輪往上、往下轉，看數的順序（2.02 → 2.03、2.09 → 2.10、3.00 → 2.99）
  *
- * 每個轉輪上面標位值（百位／十位／個位／十分位／百分位），轉輪上下的 ▲▼（或在轉輪上往上、往下滑）＝ 這一位多 1、少 1；
+ * 轉輪的範圍在首頁設定：最大的位（萬位～個位）到最小的位（個位～千分位），例如千位到百分位就是 6 個轉輪。
+ * 程度 id 用 'h{最大位}d{小數位數}'：h3d2 ＝ 千位～百分位（進度 status 也用這個當 key）。
+ * 每個轉輪上面標位值，轉輪上下的 ▲▼（或在轉輪上往上、往下滑）＝ 這一位多 1、少 1；
  * 跟里程表一樣會進位、退位：百分位 9 再往上轉，十分位跟著轉一格。
- * 題目：「2.02 多 0.01 是多少？」轉好之後拉右邊的拉桿對答案。
- *   練習：錯第一次，要轉的那個轉輪的箭頭會閃；再錯，拉霸機自己示範一次再讓學生轉。一定要自己轉對才能下一題。
+ * 題目：「2.02 多 0.01 是多少？」轉好之後停一下（SLOT_JUDGE_MS）自動對答案，不用按按鈕。
+ *   練習：轉錯就回到原來的數，要轉的那個箭頭會閃；再錯，拉霸機自己示範一次再讓學生轉。一定要自己轉對才能下一題。
  *   測驗：錯了這題下一輪重考，拉霸機示範正確答案。
- * 複習頁：自由轉，轉到哪個數就唸出來；拉桿＝轉出一個新的數。
+ * 複習頁：自由轉，轉到哪個數就唸出來。
  * 數值一律用「最小位的整數」存（2.02 → 202），不碰浮點數。
- * 依賴：numsense.js（round、curQ、onRight、showFeedback、sayText、numToCn、CN_D、ri、pick）
+ * 依賴：numsense.js（cfg、round、curQ、onRight、showFeedback、sayText、numToCn、CN_D、ri、pick、levelStatus、statusKey）
  */
 'use strict';
 
-/* n：轉輪數，dp：小數位數 */
-var SLOT_LEVELS = { i2: { n: 2, dp: 0 }, i3: { n: 3, dp: 0 }, d1: { n: 2, dp: 1 }, d2: { n: 3, dp: 2 } };
-var SLOT_PLACE = { '2': ['百位', 'hun'], '1': ['十位', 'ten'], '0': ['個位', 'one'], '-1': ['十分位', 'tenth'], '-2': ['百分位', 'hundth'] };
+/* 位值：10 的幾次方 → [名稱, class] */
+var SLOT_PLACE = { '4': ['萬位', 'wan'], '3': ['千位', 'tho'], '2': ['百位', 'hun'], '1': ['十位', 'ten'], '0': ['個位', 'one'],
+                   '-1': ['十分位', 'tenth'], '-2': ['百分位', 'hundth'], '-3': ['千分位', 'thouth'] };
+var SLOT_HI = [4, 3, 2, 1, 0];   // 最大的位可以選
+var SLOT_DP = [0, 1, 2, 3];      // 最小的位：個位、十分位、百分位、千分位
+var SLOT_JUDGE_MS = 1000;        // 最後一次轉動後停多久自動對答案（進位動畫要轉完）
 
-function slotLv(level) { return SLOT_LEVELS[level] || SLOT_LEVELS.d2; }
-function slotPow(L, i) { return L.n - 1 - i - L.dp; }                  // 第 i 個轉輪（左邊是 0）是 10 的幾次方
+/* n：轉輪數，hi：最大位，dp：小數位數 */
+function slotLv(level) {
+  var m = /^h(\d)d(\d)$/.exec(level || '') || [0, 0, 2];
+  var hi = +m[1], dp = +m[2];
+  return { n: hi + dp + 1, hi: hi, dp: dp };
+}
+function slotRangeName(level) { var L = slotLv(level); return SLOT_PLACE[L.hi][0] + '～' + SLOT_PLACE[-L.dp][0]; }
+function slotPow(L, i) { return L.hi - i; }                                 // 第 i 個轉輪（左邊是 0）是 10 的幾次方
 function slotDigit(v, L, i) { return Math.floor(v / Math.pow(10, L.n - 1 - i)) % 10; }
 function slotFmt(v, L) {
   var s = String(v);
   while (s.length < L.n) s = '0' + s;
-  return L.dp ? s.slice(0, L.n - L.dp) + '.' + s.slice(L.n - L.dp) : s.replace(/^0+(?=\d)/, '');
+  var ip = s.slice(0, L.n - L.dp).replace(/^0+(?=\d)/, '');
+  return L.dp ? ip + '.' + s.slice(L.n - L.dp) : ip;
 }
 function slotUnit(L, i) { var p = slotPow(L, i); return p >= 0 ? String(Math.pow(10, p)) : '0.' + new Array(-p).join('0') + '1'; }
 /* 2.02 → 二點零二、0.01 → 零點零一、45 → 四十五 */
@@ -30,21 +42,45 @@ function slotCnStr(s) {
   return numToCn(parseInt(parts[0], 10)) + (parts[1] ? '點' + parts[1].split('').map(function(d) { return CN_D[+d]; }).join('') : '');
 }
 
-/* ══ 出題 ══ 一半的題目會進位／退位（2.09 → 2.10、3.00 → 2.99），有時連進兩位（2.99 → 3.00） */
+/* ══ 首頁：選最大、最小的位（取代一般的程度卡片） ══ */
+function slotRangeHtml() {
+  var L = slotLv(cfg.level), st = levelStatus[statusKey('slot', cfg.level)];
+  function row(label, list, on, fn) {
+    return '<div class="slot-rg-row"><span class="slot-rg-lab">' + label + '</span>' + list.map(function(x) {
+      var p = fn === 'hi' ? x : -x;
+      return '<button class="slot-rg-btn p-' + SLOT_PLACE[p][1] + (x === on ? ' on' : '') + '" onclick="setSlotRange(\'' + fn + '\',' + x + ')">' + SLOT_PLACE[p][0] + '</button>';
+    }).join('') + '</div>';
+  }
+  /* 預覽：每一位一個小格子，標位值顏色 */
+  var prev = '';
+  for (var i = 0; i < L.n; i++) {
+    if (L.dp && i === L.n - L.dp) prev += '<span class="slot-rg-dot"></span>';
+    prev += '<span class="slot-rg-cell p-' + SLOT_PLACE[slotPow(L, i)][1] + '">' + SLOT_PLACE[slotPow(L, i)][0] + '</span>';
+  }
+  return '<div class="slot-rg">' + row('最大的位', SLOT_HI, L.hi, 'hi') + row('最小的位', SLOT_DP, L.dp, 'dp') +
+    '<div class="slot-rg-prev">' + prev + '<span class="slot-rg-n">' + L.n + ' 個轉輪' +
+    (st ? '<span class="slot-rg-st st-' + st + '">' + (st === 'mastered' ? '✓ 測驗通過' : '練習過') + '</span>' : '') + '</span></div></div>';
+}
+function setSlotRange(which, x) {
+  var L = slotLv(cfg.level);
+  cfg.level = 'h' + (which === 'hi' ? x : L.hi) + 'd' + (which === 'dp' ? x : L.dp);
+  saveCfg(); renderPickers();
+}
+
+/* ══ 出題 ══ 一半以上的題目會進位／退位（2.09 → 2.10、3.00 → 2.99），有時連進兩位（2.99 → 3.00） */
 function genSlot(q) {
   var L = slotLv(q.level), max = Math.pow(10, L.n) - 1;
   for (var t = 0; t < 300; t++) {
     var i = ri(0, L.n - 1), dir = pick([1, -1]), carry = i > 0 && Math.random() < 0.6;
     var d = [];
     for (var k = 0; k < L.n; k++) d.push(ri(0, 9));
-    if (!L.dp && d[0] === 0) d[0] = ri(1, 9);                         // 整數不要老是 0 開頭
+    if (L.hi > 0 && d[0] === 0) d[0] = ri(1, 9);                       // 最左邊不要老是 0
     if (carry) {
       d[i] = dir > 0 ? 9 : 0;
       if (i > 1 && Math.random() < 0.35) d[i - 1] = dir > 0 ? 9 : 0;   // 連進兩位
     } else if (d[i] === (dir > 0 ? 9 : 0)) continue;
     var v = parseInt(d.join(''), 10), tg = v + dir * Math.pow(10, L.n - 1 - i);
     if (tg < 0 || tg > max) continue;
-    if (!L.dp && tg < Math.pow(10, L.n - 2)) continue;                // 整數答案也不要變成位數少一位
     q.L = L; q.start = v; q.target = tg; q.reel = i; q.dir = dir;
     break;
   }
@@ -52,11 +88,17 @@ function genSlot(q) {
 }
 
 /* ══ 拉霸機本體（題目、複習共用） ══ */
-var slotM = null;   // { L, v, max, locked, mode: 'q' | 'rv' }
+var slotM = null;   // { L, v, max, locked, mode: 'q' | 'rv', onChange }
 
-function slotMachineHtml(L, withReset) {
-  var h = '<div class="slot-mc" id="slot-mc"><div class="slot-lights">' + new Array(13).join('<i></i>') + '</div>' +
-          '<div class="slot-body"><div class="slot-reels">';
+/* 轉輪寬度跟著轉輪數和可用寬度縮放（8 個轉輪也要放得下） */
+function slotSizeStyle(L, avail) {
+  var w = Math.floor((avail - 70 - (L.dp ? 34 : 0) - (L.n - 1) * 12) / L.n);
+  w = Math.max(60, Math.min(96, w));
+  return '--slot-w:' + w + 'px;--slot-cell:' + w + 'px;--slot-font:' + Math.round(w * 0.68) + 'px;--slot-lab:' + (w < 84 ? 0.92 : 1.15) + 'rem';
+}
+function slotMachineHtml(L, avail) {
+  var h = '<div class="slot-mc" id="slot-mc" style="' + slotSizeStyle(L, avail) + '"><div class="slot-lights">' +
+          new Array(Math.max(8, L.n * 3)).join('<i></i>') + '</div><div class="slot-body"><div class="slot-reels">';
   for (var i = 0; i < L.n; i++) {
     if (L.dp && i === L.n - L.dp) h += '<div class="slot-dot"></div>';
     var pl = SLOT_PLACE[slotPow(L, i)];
@@ -67,18 +109,15 @@ function slotMachineHtml(L, withReset) {
            '<button class="slot-arr" data-sdn="' + i + '">▼</button>' +
          '</div>';
   }
-  h += '</div>' + (withReset ? '<button class="slot-reset" data-sreset="1" title="回到一開始的數">↺</button>' : '') + '</div>' +
-       '<div class="slot-lever" data-slever="1"><div class="slot-lever-arm"><div class="slot-knob"></div><div class="slot-rod"></div></div>' +
-       '<div class="slot-lever-lab">拉一下</div></div></div>';
-  return h;
+  return h + '</div></div></div>';
 }
 
 function slotStripHtml(d, dim) {
   return '<span>' + (d + 9) % 10 + '</span><span class="cur' + (dim ? ' dim' : '') + '">' + d + '</span><span>' + (d + 1) % 10 + '</span>';
 }
-/* 整數前面多出來的 0 淡一點（045 的 0） */
+/* 整數部分前面多出來的 0 淡一點（0999 的 0） */
 function slotDim(v, L, i) {
-  if (L.dp || i === L.n - 1) return false;
+  if (slotPow(L, i) <= 0) return false;
   for (var k = 0; k <= i; k++) if (slotDigit(v, L, k)) return false;
   return true;
 }
@@ -89,19 +128,19 @@ function slotDrawAll() {
   }
 }
 /* 一個轉輪轉一格：dir > 0 新的數從下面轉上來 */
-function slotRoll(i, dir, delay, spinDigit) {
+function slotRoll(i, dir, delay) {
   var s = document.getElementById('slot-strip-' + i), M = slotM;
   if (!s) return;
   setTimeout(function() {
     if (M !== slotM) return;
-    s.innerHTML = spinDigit !== undefined ? slotStripHtml(spinDigit, false) : slotStripHtml(slotDigit(M.v, M.L, i), slotDim(M.v, M.L, i));
+    s.innerHTML = slotStripHtml(slotDigit(M.v, M.L, i), slotDim(M.v, M.L, i));
     s.style.transition = 'none';
     s.style.transform = 'translateY(' + (dir > 0 ? 33.34 : -33.34) + '%)';
     void s.offsetWidth;
     s.style.transition = '';
     s.style.transform = '';
     var col = document.getElementById('slot-col-' + i);
-    if (col && delay && spinDigit === undefined) { col.classList.remove('slot-carry'); void col.offsetWidth; col.classList.add('slot-carry'); }
+    if (col && delay) { col.classList.remove('slot-carry'); void col.offsetWidth; col.classList.add('slot-carry'); }
   }, delay);
 }
 function slotSet(v) {
@@ -135,13 +174,8 @@ function _slotShake(el) {
   if (!el) return;
   el.classList.remove('slot-shake'); void el.offsetWidth; el.classList.add('slot-shake');
 }
-function _slotLever(cb) {
-  var lv = document.querySelector('.slot-lever');
-  if (lv) { lv.classList.remove('pull'); void lv.offsetWidth; lv.classList.add('pull'); }
-  setTimeout(cb, 380);
-}
 
-/* 觸控、滑鼠共用：點 ▲▼、在轉輪上往上／往下滑、拉桿 */
+/* 觸控、滑鼠共用：點 ▲▼、在轉輪上往上／往下滑 */
 var _slotSwipe = null;
 function slotBind(root) {
   root.addEventListener('pointerdown', function(e) {
@@ -149,9 +183,7 @@ function slotBind(root) {
     if (!slotM) return;
     if ((x = t.closest('[data-sup]'))) { e.preventDefault(); slotPress(+x.dataset.sup, 1); return; }
     if ((x = t.closest('[data-sdn]'))) { e.preventDefault(); slotPress(+x.dataset.sdn, -1); return; }
-    if ((x = t.closest('[data-swin]'))) { _slotSwipe = { i: +x.dataset.swin, y: e.clientY }; return; }
-    if (t.closest('[data-sreset]')) { if (!slotM.locked) slotSet(curQ().start); return; }
-    if (t.closest('[data-slever]')) { if (slotM.onLever && !slotM.locked) _slotLever(slotM.onLever); }
+    if ((x = t.closest('[data-swin]'))) _slotSwipe = { i: +x.dataset.swin, y: e.clientY };
   });
   root.addEventListener('pointerup', function(e) {
     if (!_slotSwipe) return;
@@ -162,6 +194,7 @@ function slotBind(root) {
 }
 
 /* ══ 題目 ══ */
+var _slotJudgeTimer = null;
 function slotStart(q) {
   var L = q.L, area = document.getElementById('q-area');
   document.getElementById('rv-body').innerHTML = '';   // 複習頁的拉霸機拿掉，id 才不會重複
@@ -172,9 +205,13 @@ function slotStart(q) {
       '<span class="slot-op ' + (up ? 'up' : 'dn') + '">' + (up ? '▲ 多 ' : '▼ 少 ') + '<b>' + unit + '</b></span>' +
       '<span class="slot-eq">➜ ?</span>' +
       '<button class="btn-say" onclick="slotSayQ()" title="再聽一次">🔊</button>' +
-    '</div>' + slotMachineHtml(L, true);
-  slotM = { L: L, v: q.start, max: Math.pow(10, L.n) - 1, locked: false, onLever: function() { slotCheck(q); },
-            onChange: function() { _slotReady(slotM.v !== q.start); } };
+    '</div>' + slotMachineHtml(L, area.clientWidth || 900);
+  clearTimeout(_slotJudgeTimer);
+  slotM = { L: L, v: q.start, max: Math.pow(10, L.n) - 1, locked: false, mode: 'q', onChange: function() {
+    /* 停下來一秒才對答案：連進位的動畫轉完，也讓學生有時間改 */
+    clearTimeout(_slotJudgeTimer);
+    _slotJudgeTimer = setTimeout(function() { if (curQ() === q) slotCheck(q); }, SLOT_JUDGE_MS);
+  } };
   slotDrawAll();
   slotBind(document.getElementById('slot-mc'));
   slotSayQ();
@@ -184,12 +221,11 @@ function slotSayQ() {
   if (!q || !q.slot) return;
   sayText(slotCnStr(slotFmt(q.start, q.L)) + (q.dir > 0 ? '多' : '少') + slotCnStr(slotUnit(q.L, q.reel)) + '，是多少？');
 }
-function _slotReady(on) { var lv = document.querySelector('.slot-lever'); if (lv) lv.classList.toggle('ready', on); }
 function _slotHint(q) {
   var b = document.querySelector('[data-' + (q.dir > 0 ? 'sup' : 'sdn') + '="' + q.reel + '"]');
   if (b) b.classList.add('slot-hint');
 }
-/* 拉霸機自己轉一次給學生看（回到開始 → 按對的箭頭），done 之後要不要轉回來由 back 決定 */
+/* 拉霸機自己轉一次給學生看（回到開始 → 按對的箭頭）；back：示範完再轉回原來的數讓學生自己轉 */
 function _slotDemo(q, back) {
   var M = slotM;
   M.locked = true;
@@ -198,16 +234,17 @@ function _slotDemo(q, back) {
     if (M !== slotM) return;
     var b = document.querySelector('[data-' + (q.dir > 0 ? 'sup' : 'sdn') + '="' + q.reel + '"]');
     if (b) { b.classList.remove('slot-tap'); void b.offsetWidth; b.classList.add('slot-tap'); }
-    M.locked = false; slotPress(q.reel, q.dir); M.locked = true;
+    var cb = M.onChange;
+    M.locked = false; M.onChange = null; slotPress(q.reel, q.dir); M.locked = true; M.onChange = cb;
   }, 700);
   if (back) setTimeout(function() {
     if (M !== slotM || q.done) return;
-    slotSet(q.start); M.locked = false; _slotReady(false);
+    slotSet(q.start); M.locked = false;
   }, 2600);
 }
 
 function slotCheck(q) {
-  if (q.done) return;
+  if (q.done || slotM.locked) return;
   q.tries++;
   var mc = document.getElementById('slot-mc');
   if (slotM.v === q.target) {
@@ -219,11 +256,12 @@ function slotCheck(q) {
   try { sfxWrong(); } catch (e) {}
   _slotShake(mc);
   if (round.mode === 'practice') {
-    /* 第一次錯：要轉的轉輪箭頭閃；再錯：示範一次，再讓學生自己轉 */
+    /* 第一次錯：轉回原來的數，要轉的箭頭閃；再錯：示範一次，再讓學生自己轉 */
+    _slotHint(q);
     if (q.tries === 1) {
       slotM.locked = true;
-      setTimeout(function() { if (curQ() !== q) return; slotSet(q.start); slotM.locked = false; _slotReady(false); _slotHint(q); }, 700);
-    } else { _slotHint(q); _slotDemo(q, true); }
+      setTimeout(function() { if (curQ() !== q) return; slotSet(q.start); slotM.locked = false; }, 700);
+    } else _slotDemo(q, true);
     return;
   }
   /* 測驗：這題下一輪重考，示範正確答案 */
@@ -234,36 +272,26 @@ function slotCheck(q) {
   showFeedback('bad', '答案是 ' + slotFmt(q.target, q.L), '', true);
 }
 
-/* ══ 複習：自由轉，轉到哪裡唸到哪裡；拉桿轉出新的數 ══ */
+/* ══ 複習：自由轉，轉到哪裡唸到哪裡 ══ */
 var _slotSayTimer = null;
 function slotReviewHtml() {
-  var L = slotLv(cfg.level === 'mix' ? 'd2' : cfg.level);
+  var L = slotLv(cfg.level);
   if (document.getElementById('slot-mc')) document.getElementById('q-area').innerHTML = '';   // 題目頁留下的拉霸機拿掉，id 才不會重複
-  return '<div class="slot-rv">' + slotMachineHtml(L, false) +
+  return '<div class="slot-rv">' + slotMachineHtml(L, document.getElementById('rv-body').clientWidth || 900) +
     '<div class="slot-read"><span class="slot-read-n" id="slot-read-n"></span><span class="slot-read-cn" id="slot-read-cn"></span>' +
     '<button class="btn-say" id="slot-read-say" title="唸一次">🔊</button></div></div>';
 }
 function slotReviewStart() {
-  var L = slotLv(cfg.level === 'mix' ? 'd2' : cfg.level), max = Math.pow(10, L.n) - 1;
-  slotM = { L: L, v: ri(L.dp ? 0 : Math.pow(10, L.n - 1), max), max: max, locked: false, mode: 'rv' };
+  var L = slotLv(cfg.level), max = Math.pow(10, L.n) - 1;
+  slotM = { L: L, v: ri(Math.floor(max / 10), max), max: max, locked: false, mode: 'rv' };
   slotM.onChange = function() {
     _slotReadOut();
     clearTimeout(_slotSayTimer);
     _slotSayTimer = setTimeout(function() { if (slotM && slotM.mode === 'rv') sayText(slotCnStr(slotFmt(slotM.v, slotM.L))); }, 450);
   };
-  slotM.onLever = function() {
-    var M = slotM, tg = ri(M.L.dp ? 0 : Math.pow(10, M.L.n - 1), M.max);
-    for (var i = 0; i < M.L.n; i++) (function(i) {
-      for (var k = 0; k < 6; k++) slotRoll(i, 1, i * 140 + k * 90, ri(0, 9));
-    })(i);
-    try { [523, 587, 659, 698, 784].forEach(function(f, k) { playTone(f, 'triangle', 0.06, 0.1, k * 0.1); }); } catch (e) {}
-    M.v = tg; M.locked = true;
-    setTimeout(function() { if (M === slotM) { M.locked = false; slotDrawAll(); M.onChange(); } }, M.L.n * 140 + 600);
-  };
   slotDrawAll();
   _slotReadOut();
-  var mc = document.getElementById('slot-mc');
-  slotBind(mc);
+  slotBind(document.getElementById('slot-mc'));
   document.getElementById('slot-read-say').onclick = function() { sayText(slotCnStr(slotFmt(slotM.v, slotM.L))); };
 }
 function _slotReadOut() {
