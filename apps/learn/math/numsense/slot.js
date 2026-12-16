@@ -285,8 +285,7 @@ function slotCheck(q) {
   showFeedback('bad', '答案是 ' + slotFmt(q.target, q.L), '', true);
 }
 
-/* ══ 複習：自由轉，轉到哪裡唸到哪裡 ══ */
-var _slotSayTimer = null;
+/* ══ 複習：自由轉，下方顯示數字和讀法；轉動時不發聲（使用者要求），要聽再按 🔊 ══ */
 function slotReviewHtml() {
   var L = slotLv(cfg.level);
   if (document.getElementById('slot-mc')) document.getElementById('q-area').innerHTML = '';   // 題目頁留下的拉霸機拿掉，id 才不會重複
@@ -297,11 +296,7 @@ function slotReviewHtml() {
 function slotReviewStart() {
   var L = slotLv(cfg.level), max = Math.pow(10, L.n) - 1;
   slotM = { L: L, v: ri(Math.floor(max / 10), max), max: max, locked: false, mode: 'rv' };
-  slotM.onChange = function() {
-    _slotReadOut();
-    clearTimeout(_slotSayTimer);
-    _slotSayTimer = setTimeout(function() { if (slotM && slotM.mode === 'rv') sayText(slotCnStr(slotFmt(slotM.v, slotM.L))); }, 450);
-  };
+  slotM.onChange = _slotReadOut;
   slotDrawAll();
   _slotReadOut();
   slotBind(document.getElementById('slot-mc'));
