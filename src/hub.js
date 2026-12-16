@@ -614,3 +614,24 @@ window.addEventListener('load', function() {
 
   (function waitDb() { if (!db) { setTimeout(waitDb, 200); return; } loadActivity(); loadHubTasks(); })();
 });
+
+/* ── 主頁本身永遠不該捲動（body、.app、#main-content 都是 overflow:hidden，捲動都在各面板或 app 的 iframe 裡）。
+   但 iPad 上程式捲動不受 overflow:hidden 限制：iframe 裡的 app 呼叫 scrollIntoView、或系統鍵盤收起後，
+   整個主頁會被往上推，上方工具列不見、下面露出一大片黑色而且不會自己回來（2026-12 使用者回報「平板上畫面跳掉」）。
+   一被捲動就拉回 0；正在打字時（輸入框有 focus，系統鍵盤要把它推上來）先不管，鍵盤收起後由每秒一次的檢查補拉回。 ── */
+(function () {
+  function editing() {
+    var a = document.activeElement;
+    try { while (a && a.tagName === 'IFRAME' && a.contentDocument) a = a.contentDocument.activeElement; } catch (e) {}
+    return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  }
+  function reset() {
+    if (editing()) return;
+    if (window.pageYOffset || window.pageXOffset) window.scrollTo(0, 0);
+    [document.documentElement, document.body, document.querySelector('.app'), document.getElementById('main-content')].forEach(function (el) {
+      if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; }
+    });
+  }
+  window.addEventListener('scroll', reset, true);   // capture：元素的 scroll 事件不會冒泡，用 capture 才收得到
+  setInterval(reset, 1000);
+})();

@@ -637,7 +637,7 @@ function showFeedback(kind, head, body, withNext) {
   var nb = document.getElementById('btn-next');
   nb.classList.toggle('hidden', !withNext);
   nb.textContent = round.idx + 1 >= round.qs.length ? '看結果 ▶' : '下一題 ▶';
-  if (kind !== 'ok') setTimeout(function() { try { fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 50);
+  if (kind !== 'ok') setTimeout(function() { try { quScrollIntoView(fb, 'nearest', true); } catch (e) {} }, 50);   // 不用原生 scrollIntoView：iPad 上會連主頁一起捲（shared/scroll-top.js）
 }
 
 /* ══ 複習：規則＋一題完整示範 ══ */

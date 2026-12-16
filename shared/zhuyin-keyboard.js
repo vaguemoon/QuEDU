@@ -198,7 +198,9 @@
     notifyParent(true);
     /* 鍵盤會蓋住畫面下半部，把輸入框捲到看得見的地方 */
     setTimeout(function () {
-      if (target && target.scrollIntoView) { try { target.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+      /* 有載入 shared/scroll-top.js 就只捲自己的畫面（原生 scrollIntoView 在 iPad 上會連主頁一起捲） */
+      if (typeof quScrollIntoView === 'function') quScrollIntoView(target, 'nearest');
+      else if (target && target.scrollIntoView) { try { target.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
     }, 50);
   }
 

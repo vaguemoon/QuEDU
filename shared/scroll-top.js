@@ -29,6 +29,23 @@ function _quScrollTopNow() {
   } catch (e) {}
 }
 
+/* 取代 el.scrollIntoView()：只捲這個 app 自己的畫面。
+   原生的 scrollIntoView 會連外層主頁（hub.html）一起捲——主頁的 body 雖然設了 overflow:hidden，
+   程式捲動還是捲得動，iPad 上整個畫面就往上跑、上方工具列不見、下面露出一大片黑色，而且不會自己回來
+   （2026-12 使用者回報「平板上畫面跳掉」，拉霸機答錯跳回饋時發生）。
+   block：'nearest'（看不到才捲，預設）或 'start'（捲到元素頂端，會扣掉元素的 scroll-margin-top）。 */
+function quScrollIntoView(el, block, smooth) {
+  if (!el || !el.getBoundingClientRect) return;
+  var r = el.getBoundingClientRect(), h = window.innerHeight || document.documentElement.clientHeight;
+  var dy = 0;
+  if (block === 'start') dy = r.top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+  else if (r.top < 0) dy = r.top - 10;
+  else if (r.bottom > h) dy = Math.min(r.bottom - h + 10, r.top - 10);
+  if (Math.abs(dy) < 1) return;
+  try { window.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' }); }
+  catch (e) { window.scrollBy(0, dy); }
+}
+
 function quScrollTop() {
   var a = document.activeElement;
   if (a && a !== document.body && a.blur) a.blur();

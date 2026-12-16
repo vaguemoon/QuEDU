@@ -279,7 +279,7 @@ function _etApplyParaFocus(scroll) {
     var head = document.querySelector('.et-sticky-head');
     if (el) {
       el.style.scrollMarginTop = ((head ? head.offsetHeight : 140) + 30) + 'px';
-      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      quScrollIntoView(el, 'start', true);   // 不用原生 scrollIntoView：iPad 上會連主頁一起捲（shared/scroll-top.js）
     }
   }
 }
