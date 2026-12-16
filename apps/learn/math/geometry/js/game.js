@@ -36,7 +36,8 @@ var CATEGORIES = {
       { id: 'triangle', icon: '△', title: '三角形的分類', sub: '銳角・直角・鈍角三角形' },
       { id: 'side',     icon: '⟁', title: '等腰與正三角形', sub: '等腰・正・等腰直角三角形' },
       { id: 'congruent', icon: '⧉', title: '全等圖形',     sub: '對應點・對應邊・對應角' },
-      { id: 'scale',     icon: '⤢', title: '放大圖與縮小圖', sub: '幾倍・對應邊長・對應角' }
+      { id: 'scale',     icon: '⤢', title: '放大圖與縮小圖', sub: '幾倍・對應邊長・對應角' },
+      { id: 'mapscale',  icon: '🗺️', title: '比例尺',       sub: '圖上長度・實際長度・線段比例尺' }
     ]
   },
   measure: {
@@ -95,6 +96,8 @@ function _selectOpts(mod) {
     icon: function(k) { return CONG_MODE_ICON[k]; }, label: function(k) { return CONG_MODE_NAME[k]; } };
   if (mod === 'scale') return { keys: SCALE_MODES, page: '選擇種類', hint: '選擇要練習哪一種題目，還有題數',
     icon: function(k) { return SCALE_MODE_ICON[k]; }, label: function(k) { return SCALE_MODE_NAME[k]; } };
+  if (mod === 'mapscale') return { keys: MS_MODES, page: '選擇種類', hint: '選擇要練習哪一種題目，還有題數',
+    icon: function(k) { return MS_MODE_ICON[k]; }, label: function(k) { return MS_MODE_NAME[k]; } };
   return null;
 }
 
@@ -157,7 +160,7 @@ function setRoundSize(n) {
 function startGame() {
   sfxTap();
   if (isAngleModule(currentModule)) { angStart(); return; }
-  gamePool   = generateQuestionPool(currentModule, currentShape);
+  gamePool   = currentModule === 'mapscale' ? generateMsPool(currentShape) : generateQuestionPool(currentModule, currentShape);
   gamePoolIdx = 0;
   gameCorrect = 0;
   gameTotal   = 0;
@@ -174,6 +177,8 @@ function loadQuestion() {
   fillInputStr = '';
   _hintUsed = false;
   clearHintTimers();
+  document.getElementById('btn-hint').classList.remove('hidden');
+  document.getElementById('game-next').classList.add('hidden');
   renderQuestion();
   updateGameStats();
   enableGameInput();
@@ -239,6 +244,7 @@ function onGameSubmit() {
 
 function handleFillKeydown(e) {
   if (currentPage !== 'game') return;
+  if (document.querySelector('#game-fill-pad .fill-ok').disabled) return;   /* 已作答，等下一題 */
   if (e.key >= '0' && e.key <= '9') { fillAppend(e.key); return; }
   if (e.key === '.' && gameQ && gameQ.isCircular) { fillAppend('.'); return; }
   if (e.key === 'Backspace') { fillBackspace(); return; }
@@ -267,6 +273,14 @@ function onGameResult(isCorrect) {
     showToast('答案正確，但已看提示，不計分');
     gamePoolIdx++;
     setTimeout(loadQuestion, 1200);
+  } else if (gameQ.module === 'mapscale') {
+    /* 比例尺的做法有好幾行，不自動跳：說明寫完，學生看完自己按下一題 */
+    sfxWrong();
+    if (fillEl) { fillEl.textContent = gameQ.answer; fillEl.classList.add('fill-box-correct'); }
+    updateGameStats();
+    msExplain(gameQ);
+    document.getElementById('btn-hint').classList.add('hidden');
+    document.getElementById('game-next').classList.remove('hidden');
   } else {
     sfxWrong();
     if (fillEl) { fillEl.textContent = gameQ.answer; fillEl.classList.add('fill-box-correct'); }
@@ -277,6 +291,12 @@ function onGameResult(isCorrect) {
       loadQuestion();
     }, 4000);
   }
+}
+
+function gameNext() {
+  sfxTap();
+  gamePoolIdx++;
+  loadQuestion();
 }
 
 function enableGameInput() {
@@ -310,6 +330,8 @@ function clearHintTimers() {
 
 function initSandbox(q) {
   clearHintTimers();
+  if (q.module === 'mapscale') { msDraw(q, false, false); return; }
+  document.getElementById('sandbox-svg').setAttribute('viewBox', '0 0 300 300');
   if (q.module === 'area')    areaDrawShape(q);
   else if (q.module === 'volume')  volDrawShape(q);
   else if (q.module === 'surface') surfDrawShape(q);
@@ -320,7 +342,8 @@ function playHint() {
   _hintUsed = true;
   clearHintTimers();
   _animStopped = false;
-  if (gameQ.module === 'area')    areaPlayHint(gameQ);
+  if (gameQ.module === 'mapscale') msPlayHint(gameQ);
+  else if (gameQ.module === 'area')    areaPlayHint(gameQ);
   else if (gameQ.module === 'volume')  volPlayHint(gameQ);
   else if (gameQ.module === 'surface') surfPlayHint(gameQ);
 }

@@ -47,7 +47,7 @@
       <button class="cat-card cat-card--angle" onclick="openCategory('angle')">
         <div class="cat-card-icon">∠</div>
         <div class="cat-card-title">角與三角形</div>
-        <div class="cat-card-sub">角的分類・三角形的分類・等腰與正三角形・全等圖形</div>
+        <div class="cat-card-sub">角的分類・三角形的分類・等腰與正三角形・全等圖形・放大縮小・比例尺</div>
       </button>
       <button class="cat-card cat-card--measure" onclick="openCategory('measure')">
         <div class="cat-card-icon">▣</div>
@@ -119,6 +119,7 @@
       <div id="game-question-area" class="q-area"></div>
 
       <button class="btn-hint" id="btn-hint" onclick="playHint()">💡 看提示</button>
+      <button class="btn-start-big hidden" id="game-next" onclick="gameNext()">下一題 →</button>
 
       <div class="fill-pad" id="game-fill-pad">
         <div class="fill-pad-row">
@@ -205,6 +206,7 @@
 <script src="js/side.js"></script>
 <script src="js/congruent.js"></script>
 <script src="js/scale.js"></script>
+<script src="js/mapscale.js"></script>
 <script src="js/init.js"></script>
 <link rel="stylesheet" href="../../../../shared/report.css">
 <script src="../../../../shared/report.js"></script>

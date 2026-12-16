@@ -16,6 +16,7 @@
   --ok-lt:        #f0fff4;
   --bad-lt:       #fff0f0;
   --num-font:     'Courier New', monospace;
+  --ms-bar:       #34495e;   /* 線段比例尺的黑段 */
   --cong-a:       #e8578a;   /* 全等圖形的甲（課本粉紅） */
   --cong-a-lt:    #fdeef3;
   --cong-b-lt:    #eafaf0;
@@ -192,6 +193,27 @@
 .module-card--side { border-left: 5px solid var(--ang-right); }
 .module-card--congruent { border-left: 5px solid var(--cong-a); }
 .module-card--scale { border-left: 5px solid var(--geo-arc); }
+.module-card--mapscale { border-left: 5px solid var(--ms-bar); }
+
+/* 比例尺：沙盒上面比例尺、中間圖上／實際長度、下面做法 */
+.ms-ico { font-family: var(--num-font); font-size: 1.3rem; font-weight: 900; }
+.ms-cap { font-size: 14px; font-weight: 800; fill: var(--muted); font-family: 'Noto Sans TC', sans-serif; }
+.ms-num { font-size: 28px; font-weight: 900; text-anchor: middle; fill: var(--text); font-family: var(--num-font); }
+.ms-fracline { stroke: var(--text); stroke-width: 2.5; }
+.ms-bar { fill: var(--ms-bar); stroke: var(--ms-bar); stroke-width: 2; }
+.ms-bar--w { fill: var(--white); }
+.ms-bar-lbl { font-size: 17px; font-weight: 900; text-anchor: middle; fill: var(--text); font-family: var(--num-font); }
+.ms-brace { fill: none; stroke: var(--geo-arc); stroke-width: 2.5; }
+.ms-brace-txt { font-size: 15px; font-weight: 900; text-anchor: middle; fill: var(--geo-arc); font-family: 'Noto Sans TC', sans-serif; }
+.ms-thing { font-size: 19px; font-weight: 900; text-anchor: middle; fill: var(--text); font-family: 'Noto Sans TC', sans-serif; }
+.ms-len { stroke: var(--geo-line); stroke-width: 4; stroke-linecap: round; }
+.ms-val { font-size: 18px; font-weight: 800; text-anchor: middle; fill: var(--text); font-family: 'Noto Sans TC', sans-serif; }
+.ms-big { font-size: 40px; font-weight: 900; text-anchor: middle; fill: var(--text); font-family: var(--num-font); }
+.ms-ask { fill: var(--geo-arc); font-weight: 900; }
+.ms-shown { fill: var(--geo-line); font-weight: 900; }
+.ms-sep { stroke: var(--border); stroke-width: 1.5; }
+.ms-step { font-size: 15px; font-weight: 800; fill: var(--blue-dk); font-family: 'Noto Sans TC', sans-serif; }
+.ms-step--ans { fill: var(--geo-line); font-weight: 900; }
 
 /* 放大圖與縮小圖：1/2 這種分數上下疊 */
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
