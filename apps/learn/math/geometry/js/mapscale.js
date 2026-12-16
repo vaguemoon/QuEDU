@@ -167,7 +167,7 @@ function _msGuide(q) {
       if (q.u === 'km') r += arrow('÷ 1000') + cell(per, '1 公里 ＝ 1000 公尺，' + _msNum(q.N / 100) + ' ÷ 1000 ＝ ？') + ' 公里';
       return '<div class="msg-row">' + r + '</div>';
     });
-    step('比的下面再加一行', function() {
+    step(q.kind === 'map' ? '用比算出圖上長度' : '用比算出實際長度', function() {
       /* 先填題目給的那一邊，再填要算的 */
       var a, b, mi, given = q.kind === 'map' ? '題目說實際長 ' + _msNum(q.real) + ' ' + u : '題目說圖上長 ' + _msNum(q.map) + ' 公分';
       if (q.kind === 'map') { b = cell(q.real, given); mi = cells.length; a = cell(q.map, _msNum(q.real) + ' ÷ ' + P + ' ＝ ？'); }
