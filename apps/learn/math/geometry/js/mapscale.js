@@ -6,7 +6,9 @@
    real  已知比例尺和圖上幾公分，算實際長度
    bar   線段比例尺（每一小段是 1 公分），圖上幾公分實際多長
    ratio 線段比例尺寫成比 1 : ？
-   用遊戲頁的數字鍵盤作答；右邊沙盒畫比例尺、圖上和實際長度，提示／說明一行一行寫在下面
+   學生多是學障生，不要求一步到位（使用者 2026-12）：每題都在圖下面一步一步填
+   （先把 1 公分代表的長度換成題目的單位，再在比的下面加一行算），填完答案才放進題目的空格。
+   每一格第一次就填對＝這題答對；填錯出現提示，錯兩次幫他填好往下，這題不計分。
    ════════════════════════════════════════ */
 
 var MS_MODES = ['map', 'real', 'bar', 'ratio', 'mix'];
@@ -23,7 +25,6 @@ var MS_KINDS = { map: ['map'], real: ['real'], bar: ['bar'], ratio: ['ratio'], m
 var MS_UNIT = { cm: '公分', m: '公尺', km: '公里' };
 var MS_SYM  = { m: 'm', km: 'km' };            /* 線段比例尺上的寫法（比照課本 500m、15km） */
 var MS_CM   = { cm: 1, m: 100, km: 100000 };
-var MS_RULE = { m: '1 公尺 ＝ 100 公分', km: '1 公里 ＝ 100000 公分' };
 var MS_N = { cm: [10, 20, 25, 50], m: [100, 200, 500, 1000, 2000, 5000, 10000, 20000],
   km: [50000, 100000, 200000, 250000, 400000, 500000, 1000000] };
 var MS_BAR = { m: [50, 100, 200, 250, 500], km: [0.5, 1, 2, 5, 10] };   /* 1 公分代表多少 */
@@ -33,7 +34,7 @@ var MS_THINGS = {
   mBig: [['河流', '🏞️'], ['公園步道', '🌳'], ['街道', '🏘️']],
   km:  [['河川', '🏞️'], ['快速道路', '🛣️'], ['高速公路', '🛣️'], ['鐵路', '🚆']]
 };
-var MS_W = 400, MS_H = 320;
+var MS_W = 400, MS_H = 220;
 
 function _msNum(x) { return String(Math.round(x * 1000) / 1000); }
 function _msPick(a) { return a[_ri(0, a.length - 1)]; }
@@ -89,37 +90,14 @@ function generateMsPool(mode) {
   });
 }
 
-/* ── 做法：一行一行；ans 的那幾行含答案，提示時不顯示 ── */
+/* 1 公分代表多少（題目的單位） */
+function _msPer(q) { return q.seg ? q.per : q.N / MS_CM[q.u]; }
 
-function _msSteps(q) {
-  var u = MS_UNIT[q.u], out = [];
-  function add(t, ans) { out.push({ t: t, ans: !!ans }); }
-  if (q.kind === 'map' || q.kind === 'real') {
-    add('比例尺 ' + (q.frac ? '1/' : '1 : ') + q.N + '：圖上 1 公分代表實際 ' + q.N + ' 公分');
-    if (q.u !== 'cm') add(MS_RULE[q.u]);
-    if (q.kind === 'map') {
-      if (q.u !== 'cm') add(_msNum(q.real) + ' ' + u + ' ＝ ' + q.cm + ' 公分');
-      add(q.cm + ' ÷ ' + q.N + ' ＝ ' + _msNum(q.map) + '（公分）', true);
-    } else {
-      add(_msNum(q.map) + ' × ' + q.N + ' ＝ ' + q.cm + ' 公分', true);
-      if (q.u !== 'cm') add(q.cm + ' 公分 ＝ ' + _msNum(q.real) + ' ' + u, true);
-    }
-    return out;
-  }
-  add(q.seg > 1 ? q.T + ' ' + u + '分 ' + q.seg + ' 段，每段 1 公分代表 ' + _msNum(q.per) + ' ' + u
-    : '這一段是 1 公分，代表 ' + _msNum(q.per) + ' ' + u);
-  if (q.kind === 'bar') { add(q.map + ' × ' + _msNum(q.per) + ' ＝ ' + _msNum(q.real) + '（' + u + '）', true); return out; }
-  add(MS_RULE[q.u]);
-  add(_msNum(q.per) + ' ' + u + ' ＝ ' + q.N + ' 公分', true);
-  add('比是 1 : ' + q.N + '，比值是 1/' + q.N, true);
-  return out;
-}
-
-/* ── 沙盒：上面比例尺，中間圖上／實際長度，下面做法 ── */
+/* ── 沙盒：上面比例尺，下面圖上／實際長度；要填的步驟在圖下面的 #ms-guide ── */
 
 function _msText(svg, x, y, cls, txt) { _el('text', { x: x, y: y, 'class': cls }, svg).textContent = txt; }
 
-function msDraw(q, reveal, hint) {
+function msDraw(q, reveal) {
   var svg = document.getElementById('sandbox-svg');
   if (!svg) return;
   svg.setAttribute('viewBox', '0 0 ' + MS_W + ' ' + MS_H);
@@ -132,10 +110,9 @@ function msDraw(q, reveal, hint) {
     }
     _msText(svg, x0, 44, 'ms-bar-lbl', '0');
     _msText(svg, x0 + q.seg * SEG, 44, 'ms-bar-lbl', _msNum(q.T) + MS_SYM[q.u]);
-    if (hint) {
-      _el('path', { d: 'M' + x0 + ',72 v6 h' + SEG + ' v-6', 'class': 'ms-brace' }, svg);
-      _msText(svg, x0 + SEG / 2, 96, 'ms-brace-txt', '1 公分');
-    }
+    /* 課本的約定：每一小段是 1 公分，直接標出來 */
+    _el('path', { d: 'M' + x0 + ',72 v6 h' + SEG + ' v-6', 'class': 'ms-brace' }, svg);
+    _msText(svg, x0 + SEG / 2, 96, 'ms-brace-txt', '1 公分');
   } else if (q.frac) {
     var w = String(q.N).length * 17 + 12;
     _msText(svg, MS_W / 2, 44, 'ms-num', '1');
@@ -157,18 +134,122 @@ function msDraw(q, reveal, hint) {
     _msText(svg, MS_W / 2, 178, 'ms-val' + (askMap ? reveal ? ' ms-shown' : ' ms-ask' : ''), '圖上 ' + val(askMap, q.map) + ' 公分');
     _msText(svg, MS_W / 2, 204, 'ms-val' + (!askMap ? reveal ? ' ms-shown' : ' ms-ask' : ''), '實際 ' + val(!askMap, q.real) + ' ' + MS_UNIT[q.u]);
   }
-  _el('line', { x1: 12, y1: 220, x2: MS_W - 12, y2: 220, 'class': 'ms-sep' }, svg);
 }
 
-/* 一行一行出現；all＝連含答案的那幾行也寫（答錯時的說明） */
-function _msShowSteps(q, all) {
-  var svg = document.getElementById('sandbox-svg');
-  _msSteps(q).filter(function(s) { return all || !s.ans; }).forEach(function(s, i) {
-    _hintTimers.push(setTimeout(function() {
-      _msText(svg, 20, 244 + i * 22, 'ms-step' + (s.ans ? ' ms-step--ans' : ''), s.t);
-    }, i * 600));
+/* ── 一步一步填 ──
+   ① 1 公分代表的長度換成題目的單位（500000 公分 → 5000 公尺 → 5 公里）
+   ② 比的下面再加一行：1 : 5 → 9 : ？，先填題目給的 9，再算 ？（旁邊的 ×？ 在倍數填好後變成 ×9）
+   一格一格用數字鍵盤填，填對才出現下一格／下一步 */
+var msG = null;   /* { cells: [{v, tip}], idx: 正在填第幾格, inp, miss: 這格錯幾次, err: 這題錯過幾格 } */
+
+function _msGuide(q) {
+  var cells = [], html = '', n = 0, u = MS_UNIT[q.u], per = _msPer(q), P = _msNum(per);
+  function cell(v, tip) { cells.push({ v: v, tip: tip }); return '<span class="msg-cell" data-c="' + (cells.length - 1) + '"></span>'; }
+  function arrow(t) { return '<span class="msg-arrow"><small>' + t + '</small>→</span>'; }
+  function step(title, body) {
+    var first = cells.length, b = body();
+    html += '<div class="msg-step" data-first="' + first + '"><div class="msg-title">' + '①②③'.charAt(n++) + ' ' + title + '</div>' + b + '</div>';
+  }
+  if (q.seg && q.seg > 1) step('1 段是 1 公分，代表多少？', function() {
+    return '<div class="msg-row">' + q.T + ' ' + u + ' 分 ' + q.seg + ' 段，1 段 ＝ ' +
+      cell(q.per, q.T + ' ÷ ' + q.seg + ' ＝ ？') + ' ' + u + '</div>';
   });
+  if (q.kind === 'ratio') {
+    step('1 段代表的長度換成公分', function() {
+      var r = P + ' ' + u, prev = P;
+      if (q.u === 'km') { r += arrow('× 1000') + cell(q.per * 1000, '1 公里 ＝ 1000 公尺，' + P + ' × 1000 ＝ ？') + ' 公尺'; prev = _msNum(q.per * 1000); }
+      return '<div class="msg-row">' + r + arrow('× 100') + cell(q.N, '1 公尺 ＝ 100 公分，' + prev + ' × 100 ＝ ？') + ' 公分</div>';
+    });
+    html += '<div class="msg-row msg-sum">所以比是 1 : ' + '<span class="msg-copy">？</span></div>';
+  } else {
+    if (!q.seg && q.u !== 'cm') step('1 公分代表 ' + q.N + ' 公分，換成' + u, function() {
+      var r = q.N + ' 公分' + arrow('÷ 100') + cell(q.N / 100, '1 公尺 ＝ 100 公分，' + q.N + ' ÷ 100 ＝ ？') + ' 公尺';
+      if (q.u === 'km') r += arrow('÷ 1000') + cell(per, '1 公里 ＝ 1000 公尺，' + _msNum(q.N / 100) + ' ÷ 1000 ＝ ？') + ' 公里';
+      return '<div class="msg-row">' + r + '</div>';
+    });
+    step('比的下面再加一行', function() {
+      /* 先填題目給的那一邊，再填要算的 */
+      var a, b, mi, given = q.kind === 'map' ? '題目說實際長 ' + _msNum(q.real) + ' ' + u : '題目說圖上長 ' + _msNum(q.map) + ' 公分';
+      if (q.kind === 'map') { b = cell(q.real, given); mi = cells.length; a = cell(q.map, _msNum(q.real) + ' ÷ ' + P + ' ＝ ？'); }
+      else { mi = cells.length; a = cell(q.map, given); b = cell(q.real, _msNum(q.map) + ' × ' + P + ' ＝ ？'); }
+      var op = '<span class="msg-op" data-after="' + mi + '" data-txt="× ' + _msNum(q.map) + '">× ？</span>';
+      return '<table class="msg-tbl">' +
+        '<tr><th></th><th>圖上<small>（公分）</small></th><th></th><th>實際<small>（' + u + '）</small></th><th></th></tr>' +
+        '<tr><td></td><td>1</td><td>:</td><td>' + P + '</td><td></td></tr>' +
+        '<tr><td class="msg-side">' + op + ' ↓</td><td>' + a + '</td><td>:</td><td>' + b + '</td><td class="msg-side">↓ ' + op + '</td></tr>' +
+        '</table>';
+    });
+  }
+  html += '<div class="msg-tip hidden" id="msg-tip"></div>';
+  return { cells: cells, html: html };
 }
 
-function msPlayHint(q) { msDraw(q, false, true); _msShowSteps(q, false); }
-function msExplain(q) { clearHintTimers(); msDraw(q, true, true); _msShowSteps(q, true); }
+function _msGuideShow() {
+  var box = document.getElementById('ms-guide'), last = msG.idx >= msG.cells.length;
+  box.querySelectorAll('.msg-cell').forEach(function(el) {
+    var i = +el.dataset.c;
+    el.classList.toggle('active', i === msG.idx);
+    if (i === msG.idx) el.textContent = msG.inp;
+  });
+  box.querySelectorAll('.msg-step').forEach(function(el) { el.classList.toggle('hidden', +el.dataset.first > msG.idx); });
+  box.querySelectorAll('.msg-op').forEach(function(el) { if (+el.dataset.after < msG.idx) el.textContent = el.dataset.txt; });
+  var sum = box.querySelector('.msg-sum');
+  if (sum) { sum.classList.toggle('hidden', !last); if (last) sum.querySelector('.msg-copy').textContent = _msNum(gameQ.answer); }
+}
+
+function msInit(q) {
+  document.getElementById('page-game').classList.add('ms-mode');
+  document.getElementById('btn-hint').classList.add('hidden');   /* 步驟本身就是提示 */
+  msDraw(q, false);
+  var g = _msGuide(q), box = document.getElementById('ms-guide');
+  msG = { cells: g.cells, idx: 0, inp: '', miss: 0, err: 0 };
+  box.innerHTML = g.html;
+  box.classList.remove('hidden');
+  _msGuideShow();
+}
+
+function msGuideKey(d) {
+  if (d === '.' && msG.inp.indexOf('.') >= 0) return;
+  if (msG.inp.length >= 8) return;
+  msG.inp += d;
+  _msGuideShow();
+}
+function msGuideDel() { msG.inp = msG.inp.slice(0, -1); _msGuideShow(); }
+
+function msGuideOk() {
+  if (!msG.inp) return;
+  var el = document.querySelector('#ms-guide .msg-cell[data-c="' + msG.idx + '"]');
+  var c = msG.cells[msG.idx], tip = document.getElementById('msg-tip');
+  if (Math.abs(parseFloat(msG.inp) - c.v) < 1e-6) {
+    sfxTap();
+    el.classList.add('done');
+  } else {
+    sfxWrong();
+    el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
+    msG.inp = '';
+    if (!msG.miss) msG.err++;
+    if (++msG.miss < 2) {
+      /* 第一次錯：出現這一格的提示 */
+      tip.innerHTML = '💡 ' + c.tip;
+      tip.classList.remove('hidden');
+      _msGuideShow();
+      return;
+    }
+    el.classList.add('shown');   /* 錯兩次：幫他填好 */
+  }
+  tip.classList.add('hidden');
+  el.classList.remove('active', 'bad');
+  el.textContent = _msNum(c.v);
+  msG.idx++; msG.inp = ''; msG.miss = 0;
+  _msGuideShow();
+  if (msG.idx < msG.cells.length) return;
+  /* 全部填完：答案放進題目的空格；每一格都第一次就對才算答對 */
+  var ok = !msG.err;
+  msG = null;
+  fillInputStr = _msNum(gameQ.answer);
+  _updateFillDisplay();
+  onGameResult(ok);
+}
+
+/* 有填錯的題目：圖上補答案，填好的步驟留著，等學生按下一題 */
+function msExplain(q) { msDraw(q, true); }

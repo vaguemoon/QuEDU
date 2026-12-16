@@ -211,9 +211,36 @@
 .ms-big { font-size: 40px; font-weight: 900; text-anchor: middle; fill: var(--text); font-family: var(--num-font); }
 .ms-ask { fill: var(--geo-arc); font-weight: 900; }
 .ms-shown { fill: var(--geo-line); font-weight: 900; }
-.ms-sep { stroke: var(--border); stroke-width: 1.5; }
-.ms-step { font-size: 15px; font-weight: 800; fill: var(--blue-dk); font-family: 'Noto Sans TC', sans-serif; }
-.ms-step--ans { fill: var(--geo-line); font-weight: 900; }
+
+/* 比例尺的提示／說明：圖下面，圖跟著縮 */
+.ms-mode #geo-sandbox { display: flex; flex-direction: column; gap: 10px; }
+.ms-mode #sandbox-svg { flex: 1 1 0; min-height: 0; }
+.ms-guide {
+  flex: 0 0 auto; background: var(--white); border: 1.5px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 12px 18px; display: flex; flex-direction: column; gap: 12px;
+}
+.msg-title { font-size: 1.05rem; font-weight: 900; color: var(--blue-dk); margin-bottom: 6px; }
+.msg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 1.3rem; font-weight: 800; color: var(--text); }
+.msg-arrow { display: inline-flex; flex-direction: column; align-items: center; color: var(--geo-arc); font-weight: 900; line-height: 1; margin: 0 4px; }
+.msg-arrow small { font-size: .8rem; font-family: var(--num-font); }
+.msg-cell {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 3.4em; min-height: 1.7em; padding: 2px 8px;
+  border: 3px dashed var(--border); border-radius: 10px; background: var(--white);
+  font-family: var(--num-font); font-size: 1.35rem; font-weight: 900; color: var(--blue-dk); vertical-align: middle;
+}
+.msg-cell.active { border: 3px solid var(--blue); background: var(--blue-lt); }
+.msg-cell.done  { border: 3px solid var(--geo-line); color: var(--geo-line); background: var(--ok-lt); }
+.msg-cell.shown { border: 3px solid var(--geo-arc); color: var(--geo-arc); background: var(--white); }
+.msg-cell.bad   { animation: msg-shake .35s; border-color: var(--red); background: var(--bad-lt); }
+@keyframes msg-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.msg-tbl { border-collapse: collapse; font-family: var(--num-font); font-size: 1.35rem; font-weight: 900; color: var(--text); }
+.msg-tbl th { font-family: 'Noto Sans TC', sans-serif; font-size: 1rem; color: var(--muted); padding: 0 10px 4px; }
+.msg-tbl th small { font-size: .8rem; }
+.msg-tbl td { text-align: center; padding: 4px 8px; }
+.msg-side { color: var(--geo-arc); font-size: 1.05rem; white-space: nowrap; }
+.msg-tip { padding: 8px 12px; border-radius: 10px; background: var(--ang-right-lt); color: var(--text); font-size: 1.15rem; font-weight: 800; }
+.msg-sum { color: var(--geo-line); font-weight: 900; }
+.msg-sum .msg-copy { font-family: var(--num-font); }
 
 /* 放大圖與縮小圖：1/2 這種分數上下疊 */
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
@@ -474,6 +501,10 @@
   #page-game.active { height: auto; overflow: visible; }
   .game-right { height: 50vh; }
   #geo-sandbox { height: 100%; }
+  /* 比例尺：要一邊按鍵盤一邊看步驟格子，直放也維持左右兩欄 */
+  #page-game.active.ms-mode { height: 100vh; height: 100dvh; overflow: hidden; }
+  .ms-mode .game-layout { grid-template-columns: 300px 1fr; }
+  .ms-mode .game-right { height: auto; }
   .ang-layout { grid-template-columns: 1fr; gap: 12px; padding: 12px 16px; }
   #ang-svg { max-height: 42dvh; }
   .ang-choices { flex-direction: row; }

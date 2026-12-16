@@ -217,6 +217,7 @@ function updateGameStats() {
 
 function fillAppend(d) {
   sfxTap();
+  if (msG) { msGuideKey(String(d)); return; }   /* 比例尺：鍵盤填的是步驟裡的格子 */
   if (fillInputStr.length >= 8) return;
   if (d === '.' && fillInputStr.indexOf('.') >= 0) return;
   fillInputStr += String(d);
@@ -225,6 +226,7 @@ function fillAppend(d) {
 
 function fillBackspace() {
   sfxTap();
+  if (msG) { msGuideDel(); return; }
   fillInputStr = fillInputStr.slice(0, -1);
   _updateFillDisplay();
 }
@@ -235,6 +237,7 @@ function _updateFillDisplay() {
 }
 
 function onGameSubmit() {
+  if (msG) { msGuideOk(); return; }
   if (!fillInputStr) return;
   var user = parseFloat(fillInputStr);
   if (isNaN(user)) return;
@@ -265,7 +268,8 @@ function onGameResult(isCorrect) {
     if (fillEl) { fillEl.textContent = gameQ.answer; fillEl.classList.add('fill-box-correct'); }
     updateGameStats();
     gamePoolIdx++;
-    setTimeout(loadQuestion, 700);
+    if (gameQ.module === 'mapscale') msExplain(gameQ);
+    setTimeout(loadQuestion, gameQ.module === 'mapscale' ? 1500 : 700);   /* 比例尺讓學生看一下填好的步驟 */
   } else if (isCorrect && _hintUsed) {
     /* 看過提示後答對：顯示正確但不計分 */
     if (fillEl) { fillEl.textContent = gameQ.answer; fillEl.classList.add('fill-box-correct'); }
@@ -274,7 +278,7 @@ function onGameResult(isCorrect) {
     gamePoolIdx++;
     setTimeout(loadQuestion, 1200);
   } else if (gameQ.module === 'mapscale') {
-    /* 比例尺的做法有好幾行，不自動跳：說明寫完，學生看完自己按下一題 */
+    /* 比例尺：步驟裡有填錯的格子，不自動跳，學生看完填好的步驟自己按下一題 */
     sfxWrong();
     if (fillEl) { fillEl.textContent = gameQ.answer; fillEl.classList.add('fill-box-correct'); }
     updateGameStats();
@@ -330,7 +334,10 @@ function clearHintTimers() {
 
 function initSandbox(q) {
   clearHintTimers();
-  if (q.module === 'mapscale') { msDraw(q, false, false); return; }
+  if (q.module === 'mapscale') { msInit(q); return; }
+  msG = null;
+  document.getElementById('page-game').classList.remove('ms-mode');
+  document.getElementById('ms-guide').classList.add('hidden');
   document.getElementById('sandbox-svg').setAttribute('viewBox', '0 0 300 300');
   if (q.module === 'area')    areaDrawShape(q);
   else if (q.module === 'volume')  volDrawShape(q);
@@ -342,8 +349,7 @@ function playHint() {
   _hintUsed = true;
   clearHintTimers();
   _animStopped = false;
-  if (gameQ.module === 'mapscale') msPlayHint(gameQ);
-  else if (gameQ.module === 'area')    areaPlayHint(gameQ);
+  if (gameQ.module === 'area')    areaPlayHint(gameQ);
   else if (gameQ.module === 'volume')  volPlayHint(gameQ);
   else if (gameQ.module === 'surface') surfPlayHint(gameQ);
 }
