@@ -430,7 +430,7 @@
 :root {
   --vt-pt-bg: #fff3c4;   /* 小數點那一欄：整條上色，看得出小數點對齊 */
   --vt-pt: #c0392b;
-  --vt-ph: #c4ccd6;      /* 補上去的 0（16.6 → 16.60） */
+  --vt-ph: #c4ccd6;      /* 整數沒有小數點時，提示用的淡灰小數點（100 → 100.□） */
   --vt-key: #1e8449;
 }
 .vt-expr { margin-bottom: 12px; }
@@ -444,6 +444,9 @@
 .vt-ph { color: var(--vt-ph); }
 .vt-pt, .vt-pt-top { width: 16px; background: var(--vt-pt-bg); color: var(--vt-pt); }
 .vt-pt.vt-ph { color: var(--vt-ph); }
+/* 要學生自己補 0 的格子（題目列裡），虛線框跟答案格區分 */
+.vt-pad { margin: 0 1px; border-style: dashed; }
+.vt-pad.active, .vt-pad.right, .vt-pad.wrong { border-style: solid; }
 .vt-carry {
   width: 30px; height: 30px; margin: 0 auto; align-self: end; display: flex; align-items: center; justify-content: center;
   border: 2px dashed var(--border); border-radius: 7px; cursor: pointer; touch-action: manipulation;

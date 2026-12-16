@@ -1587,8 +1587,9 @@ function dcWholeSvg(large, N, n) {
 }
 
 /* ═══════════════════════════════════════
-   小數加減直式：小數點已經對齊（小數點那一欄整條上色），位數不夠的地方用淡灰的 0 補
-   （16.6 → 16.60、100 → 100.0），答案從最右邊一格往左填，小數點固定好不用打；
+   小數加減直式：小數點已經對齊（小數點那一欄整條上色），位數不夠的地方留空格讓學生自己補 0
+   （16.6 → 16.6□、100 → 100.□，使用者 2026-12 要求不要幫忙補，補的 0 也計分，一開始就停在要補的格子），
+   答案從最右邊一格往左填，小數點固定好不用打；
    上面的小格可以寫進位、借位（不計分）。末尾的 0 寫不寫都算對（0.69 − 0.39 寫 0.30 或 0.3）。
    位置 p 從最右邊（最小的位）0 開始往左數。
    ═══════════════════════════════════════ */
@@ -1599,8 +1600,11 @@ function vtDigit(u, p) { return String(Math.floor(u / Math.pow(10, p)) % 10); }
 function vtInit(q) {
   var D = q.D, a = vtUnits(q.A.h, D), b = vtUnits(q.B.h, D), r = vtUnits(q.res, D);
   var W = D + Math.max(vtIntLen(a, D), vtIntLen(b, D), vtIntLen(r, D));
-  vt = { q: q, D: D, W: W, a: a, b: b, r: r, ans: [], carry: [], active: { t: 'ans', p: 0 }, lastAns: 0, marks: null };
+  vt = { q: q, D: D, W: W, a: a, b: b, r: r, ans: [], carry: [], active: { t: 'ans', p: 0 }, lastAns: 0, marks: null, pad: {}, padKeys: [] };
   for (var i = 0; i < W; i++) { vt.ans.push(''); vt.carry.push(''); }
+  /* 要補 0 的格子：小數位數比較少的那個數，右邊空著的位（由上而下、由左而右） */
+  [['a', q.A.dp], ['b', q.B.dp]].forEach(function(t) { for (var p = D - 1; p >= 0; p--) if (p < D - t[1]) vt.padKeys.push(t[0] + p); });
+  if (vt.padKeys.length) vt.active = { t: 'pad', p: vt.padKeys[0] };
   vtRender();
 }
 /* 答案第 p 位應該寫什麼（整數部分前面多出來的位＝空白） */
@@ -1608,12 +1612,16 @@ function vtWant(p) { return p < vt.D + vtIntLen(vt.r, vt.D) ? vtDigit(vt.r, p) :
 function vtRender() {
   var q = vt.q, D = vt.D, W = vt.W, cols = [{ k: 'op' }], p;
   for (p = W - 1; p >= 0; p--) { cols.push({ k: 'd', p: p }); if (p === D) cols.push({ k: 'pt' }); }
-  function termRow(u, dp, op) {
+  function termRow(u, dp, op, row) {
     var n = vtIntLen(u, D);
     return cols.map(function(c) {
       if (c.k === 'op') return '<div class="vt-c vt-op">' + (op || '') + '</div>';
       if (c.k === 'pt') return '<div class="vt-c vt-pt' + (dp ? '' : ' vt-ph') + '">.</div>';
-      if (c.p < D - dp) return '<div class="vt-c vt-ph">0</div>';
+      if (c.p < D - dp) {
+        var key = row + c.p, act = !answered && vt.active.t === 'pad' && vt.active.p === key;
+        var mk = vt.marks ? (vt.pad[key] === '0' ? ' right' : ' wrong') : '';
+        return '<div class="vt-ans vt-pad' + (act ? ' active' : '') + mk + '" onclick="vtSel(\'pad\',\'' + key + '\')">' + (vt.pad[key] || '') + '</div>';
+      }
       return '<div class="vt-c">' + (c.p < D + n ? vtDigit(u, c.p) : '') + '</div>';
     }).join('');
   }
@@ -1624,7 +1632,7 @@ function vtRender() {
     var act = !answered && vt.active.t === 'carry' && vt.active.p === c.p;
     return '<div class="vt-carry' + (vt.carry[c.p] ? ' filled' : '') + (act ? ' active' : '') + '" onclick="vtSel(\'carry\',' + c.p + ')">' + vt.carry[c.p] + '</div>';
   }).join('');
-  g += termRow(vt.a, q.A.dp, '') + termRow(vt.b, q.B.dp, q.op);
+  g += termRow(vt.a, q.A.dp, '', 'a') + termRow(vt.b, q.B.dp, q.op, 'b');
   g += '<div class="vt-line" style="grid-column:1 / -1"></div>';
   function ansRow(get, extra) {
     return cols.map(function(c) {
@@ -1639,7 +1647,7 @@ function vtRender() {
     return '<div class="vt-ans' + (act ? ' active' : '') + mk + '" onclick="vtSel(\'ans\',' + p + ')">' + vt.ans[p] + '</div>';
   });
   /* 答錯：下面多一列綠色的正確答案 */
-  if (vt.marks && vt.marks.some(function(m) { return !m; }))
+  if (vt.marks && vt.marks.some(function(m) { return !m; }) || vt.marks && vt.padKeys.some(function(k) { return vt.pad[k] !== '0'; }))
     g += ansRow(function(p) { return '<div class="vt-c vt-key">' + vtWant(p) + '</div>'; });
   var el = document.getElementById('vt');
   el.style.gridTemplateColumns = cols.map(function(c) { return c.k === 'pt' ? '16px' : 'auto'; }).join(' ');
@@ -1650,6 +1658,14 @@ function vtPlace(p) { return p < vt.D ? PV_FRAC[vt.D - 1 - p] : ['個位', '十�
 function vtWhy() {
   var q = vt.q, L = [], c = 0, b10 = function(t) { return '<b>' + t + '</b>'; };
   var na = vt.D + vtIntLen(vt.a, vt.D), nb = vt.D + vtIntLen(vt.b, vt.D);
+  /* 先補 0：73.8 → 73.80、100 → 100.0 */
+  [q.A, q.B].forEach(function(t) {
+    if (t.dp >= vt.D) return;
+    var str = hStr(t.h), miss = [];
+    for (var p = vt.D - 1; p >= 0; p--) if (p < vt.D - t.dp) miss.push(vtPlace(p));
+    var full = (t.dp ? str : str + '.') + new Array(vt.D - t.dp + 1).join('0');
+    L.push(str + ' 的' + miss.join('、') + '是空的，先補 0 → ' + b10(full));
+  });
   for (var p = 0; p < vt.W; p++) {
     var da = p < na ? +vtDigit(vt.a, p) : 0, db = p < nb ? +vtDigit(vt.b, p) : 0, r;
     if (p >= na && p >= nb && !c) break;
@@ -1682,6 +1698,13 @@ function vtKey(k) {
   if (vt.active.t === 'carry') {
     vt.carry[vt.active.p] = k === 'del' ? '' : k;
     vt.active = { t: 'ans', p: vt.lastAns };
+  } else if (vt.active.t === 'pad') {
+    /* 補 0 的格子：寫完跳到下一個還空著的補 0 格，都補完就到答案最右邊 */
+    vt.pad[vt.active.p] = k === 'del' ? '' : k;
+    if (k !== 'del') {
+      var next = vt.padKeys.filter(function(key) { return !vt.pad[key]; })[0];
+      vt.active = next ? { t: 'pad', p: next } : { t: 'ans', p: vt.lastAns };
+    }
   } else {
     var p = vt.active.p;
     if (k === 'del') {
@@ -1697,7 +1720,9 @@ function vtKey(k) {
 }
 function vtSubmit() {
   if (answered) return;
-  if (vt.ans.every(function(s) { return s === ''; })) {
+  if (vt.ans.every(function(s) { return s === ''; }) || vt.padKeys.some(function(k) { return !vt.pad[k]; })) {
+    var miss = vt.padKeys.filter(function(k) { return !vt.pad[k]; })[0];
+    if (miss) { vt.active = { t: 'pad', p: miss }; vtRender(); }   // 忘了補 0：跳回那一格
     var el = document.getElementById('vt');
     el.classList.add('fld-shake'); setTimeout(function() { el.classList.remove('fld-shake'); }, 380);
     return;
@@ -1710,7 +1735,7 @@ function vtSubmit() {
     if (!(p < vt.D && w === '0' && s === '')) tail = false;
     marks[p] = s === w || zeroOk;
   }
-  var ok = marks.every(Boolean);
+  var ok = marks.every(Boolean) && vt.padKeys.every(function(k) { return vt.pad[k] === '0'; });
   answered = true;
   vt.marks = marks;
   vtRender();
