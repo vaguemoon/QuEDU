@@ -418,6 +418,13 @@
 .pv-d.pv-p0 { border-color: var(--pv-one-tx); }
 .pv-d.pv-f0, .pv-d.pv-f1 { border-color: var(--pv-frac-tx); }
 .pv-ans, .pv-d.pv-ans { color: var(--pv-ans); border-style: solid; }
+/* 可以點的草稿格（先把數字填進格子） */
+.pv-in { cursor: pointer; touch-action: manipulation; background: var(--bg); }
+.pv-in.active { border-style: solid; border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+.pv-in.pv-many { font-size: 1.45rem; }
+/* 答錯的一步一步說明 */
+.why-steps { margin: 8px 0 0; padding-left: 1.5em; text-align: left; font-size: .95rem; font-weight: 700; color: var(--text); line-height: 1.6; }
+.why-steps b { color: var(--red); font-size: 1.05rem; }
 
 /* ── 小數加減直式 ── */
 :root {
