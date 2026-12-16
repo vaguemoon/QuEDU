@@ -10,6 +10,7 @@ var _PAGE_TITLES = {
   'custom-cat': '',           // dynamically set
   browse:       '圖卡瀏覽',
   quiz:         '看圖猜詞',
+  match:        '連連看',
   result:       '成績'
 };
 
@@ -150,7 +151,7 @@ function renderResultPage(score, total, rounds) {
       '<div class="wi-celebrate-pct">' + pct + '%</div>' +
       roundNote +
       '<div class="wi-result-btns">' +
-        '<button class="wi-btn-primary" onclick="startQuiz()">再玩一次</button>' +
+        '<button class="wi-btn-primary" onclick="' + (currentMode === 'match' ? 'startMatch()' : 'startQuiz()') + '">再玩一次</button>' +
         '<button class="wi-btn-secondary" onclick="' + backClick + '">' + backLabel + '</button>' +
       '</div>' +
     '</div>';

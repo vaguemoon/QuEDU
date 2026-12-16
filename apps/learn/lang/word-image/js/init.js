@@ -260,7 +260,7 @@ function selectLesson(lesson) {
   var quizCard  = document.getElementById('mode-card-quiz');
   var matchCard = document.getElementById('mode-card-match');
   if (quizCard)  quizCard.classList.toggle('disabled', wordImages.length < 2);
-  if (matchCard) matchCard.classList.toggle('disabled', wordImages.length < 4);
+  if (matchCard) matchCard.classList.toggle('disabled', wordImages.length < 3);
 
   showPage('mode');
 }
@@ -404,6 +404,13 @@ function _renderCatNode() {
           '<div class="wi-mode-icon">🎯</div>' +
           '<div class="wi-mode-name">看圖猜詞</div>' +
           '<div class="wi-mode-desc">看圖片選出正確詞語</div>' +
+          '</button>';
+      }
+      if (words.length >= 3) {
+        html += '<button class="wi-mode-card" onclick="startMatch()">' +
+          '<div class="wi-mode-icon">🔗</div>' +
+          '<div class="wi-mode-name">連連看</div>' +
+          '<div class="wi-mode-desc">把圖片和詞語連起來，連對的消失</div>' +
           '</button>';
       }
       html += '</div>';
