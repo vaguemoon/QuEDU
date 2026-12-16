@@ -392,6 +392,68 @@
 .fill-pad.cn-mode .cn-row { display: flex; }
 .fill-pad.cn-mode .num-row { display: none; }
 .fill-dot { font-family: 'Courier New', monospace; background: var(--dc-dot-bg); color: var(--dc-dot); border-color: var(--dc-dot-bd); }
+/* ── 小數的組成：位值表 ── */
+:root {
+  --pv-one: #dff2ee; --pv-one-tx: #1f6f60;       /* 個位（跟課本一樣綠） */
+  --pv-int: #e7eefb; --pv-int-tx: #2d5a9e;       /* 十位、百位 */
+  --pv-frac: #fde6e1; --pv-frac-tx: #b0473a;     /* 十分位、百分位（跟課本一樣粉紅） */
+  --pv-ans: #1e8449;
+}
+.dcomp-body { gap: 8px; }
+.dcomp-body .q-int { font-family: 'Courier New', monospace; font-size: 1.8rem; }
+.pv { margin-top: 16px; }
+.pv:empty { display: none; }
+.pv-grid { display: grid; gap: 3px; min-width: 210px; }
+.pv-h { padding: 4px 2px; border-radius: 8px 8px 0 0; font-size: .85rem; font-weight: 900; text-align: center; }
+.pv-d {
+  height: 46px; display: flex; align-items: center; justify-content: center;
+  font-family: 'Courier New', monospace; font-size: 1.9rem; font-weight: 900; color: var(--text);
+  border: 2px dashed var(--border); background: var(--white);
+}
+.pv-pt { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+  font-family: 'Courier New', monospace; font-size: 2rem; font-weight: 900; color: var(--text); }
+.pv-p0.pv-h { background: var(--pv-one); color: var(--pv-one-tx); }
+.pv-p1.pv-h, .pv-p2.pv-h { background: var(--pv-int); color: var(--pv-int-tx); }
+.pv-f0.pv-h, .pv-f1.pv-h { background: var(--pv-frac); color: var(--pv-frac-tx); }
+.pv-d.pv-p0 { border-color: var(--pv-one-tx); }
+.pv-d.pv-f0, .pv-d.pv-f1 { border-color: var(--pv-frac-tx); }
+.pv-ans, .pv-d.pv-ans { color: var(--pv-ans); border-style: solid; }
+
+/* ── 小數加減直式 ── */
+:root {
+  --vt-pt-bg: #fff3c4;   /* 小數點那一欄：整條上色，看得出小數點對齊 */
+  --vt-pt: #c0392b;
+  --vt-ph: #c4ccd6;      /* 補上去的 0（16.6 → 16.60） */
+  --vt-key: #1e8449;
+}
+.vt-expr { margin-bottom: 12px; }
+.vt-expr .q-int { font-family: 'Courier New', monospace; }
+.vt { display: grid; justify-content: center; row-gap: 4px; }
+.vt-c, .vt-ans {
+  width: 42px; height: 50px; display: flex; align-items: center; justify-content: center;
+  font-family: 'Courier New', monospace; font-size: 2rem; font-weight: 900; color: var(--text);
+}
+.vt-op { width: 34px; color: var(--muted); }
+.vt-ph { color: var(--vt-ph); }
+.vt-pt, .vt-pt-top { width: 16px; background: var(--vt-pt-bg); color: var(--vt-pt); }
+.vt-pt.vt-ph { color: var(--vt-ph); }
+.vt-carry {
+  width: 30px; height: 30px; margin: 0 auto; align-self: end; display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--border); border-radius: 7px; cursor: pointer; touch-action: manipulation;
+  font-family: 'Courier New', monospace; font-size: 1.1rem; font-weight: 900; color: var(--red);
+}
+.vt-carry.filled { border-style: solid; }
+.vt-carry.active { border-color: var(--blue); background: var(--blue-lt); }
+.vt-line { height: 3px; background: var(--text); margin: 2px 0; }
+.vt-ans {
+  margin: 0 2px; width: 40px; border: 3px solid var(--border); border-radius: 10px; background: var(--bg);
+  cursor: pointer; touch-action: manipulation;
+}
+.vt-ans.active { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+.vt-ans.right  { border-color: var(--green); background: #edfbf4; color: var(--green-dk); }
+.vt-ans.wrong  { border-color: var(--red); background: #fff0f0; color: var(--red); }
+.vt-key { color: var(--vt-key); font-size: 1.6rem; }
+
 @media (max-width: 767px) {
   .game-body { flex-wrap: wrap; }
   .dc-col { flex-basis: 100%; }
