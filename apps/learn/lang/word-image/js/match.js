@@ -4,7 +4,7 @@
    連連看（動態評量）
    左邊圖片、右邊詞語（順序打亂），一次 MT_BATCH 組。拖曳（或先點一邊再點另一邊）把圖片和詞語連起來，
    全部連好按「確定」：連對的那組消失，連錯的線收掉、那組留下來再連一次，直到這一批都連對，再換下一批。
-   同一張圖連錯兩次以上，圖片角落出現 🔊，點了唸出它的詞語（提示一層一層加）。
+   點一下詞語會唸出那個詞語；同一張圖連錯兩次以上，圖片角落出現 🔊，點了唸出它的詞語（提示一層一層加）。
    成績＝第一次就連對的組數（跟看圖猜詞的「首輪答對」一樣）。
    ════════════════════════════ */
 var MT_BATCH = 5;
@@ -138,6 +138,8 @@ function _mtBind(board) {
       if (h && h.side !== d.side) _mtLink(from, h); else _mtDraw();
       return;
     }
+    /* 點一下詞語就唸出來（使用者 2026-12 要求，認字還不穩的學生可以聽） */
+    if (from.side === 'mw') _speakWord(mt.items[from.i].word, function() {});
     /* 點一下：先選一邊，再點另一邊就連起來；點同一邊換選、再點一次取消 */
     if (mt.sel && mt.sel.side !== from.side) _mtLink(mt.sel, from);
     else { mt.sel = mt.sel && mt.sel.side === from.side && mt.sel.i === from.i ? null : from; _mtDraw(); }
