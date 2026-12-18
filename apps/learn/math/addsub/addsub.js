@@ -2,7 +2,7 @@
  *
  * 範圍（LEVELS）：湊十 → 10 以內 → 20 以內不進退位／進退位 → 二位數不進退位／進退位 → 三位數
  * 題型（FORMATS）：橫式、填空（求加數／被加數…）、直式（逐位填答，上方小格可寫進位借位）、連加連減、
- *                  小超市（算總價→算找零→點錢幣找零，錢幣圖借用換算趣 assets）
+ *                  小超市（加法打總價、減法點錢幣找零，錢幣圖借用換算趣 assets）
  * 練習：答錯第一次給方法提示（不講答案）、再錯才公布解法；測驗：每題一次機會，錯的下一輪再考，
  *       第一輪答對 9 題以上該範圍標「測驗通過」。進度存 students/{id}/progress/addsub。
  * 提示依數字大小自動切換：20 以內用十格框圓點（進退位加上湊十法／拆十法），二位數以上用直式逐位說明。
@@ -32,7 +32,7 @@ var FORMATS = [
   { id: 'fill',  icon: '🔲', name: '填空',     ex: '□ + 4 = 9' },
   { id: 'v',     icon: '⬇️', name: '直式',     ex: '一位一位算' },
   { id: 'chain', icon: '🔗', name: '連加連減', ex: '3 + 4 + 2' },
-  { id: 'shop',  icon: '🛒', name: '小超市',   ex: '看收銀機找零錢' }
+  { id: 'shop',  icon: '🛒', name: '小超市',   ex: '加法算總價、減法找零錢' }
 ];
 var SIGN = { '+': '+', '-': '−' };
 var COL_NAME = ['個位', '十位', '百位', '千位'];
@@ -115,13 +115,12 @@ function genChain(level, opPick) {
   return { terms: [3, 4, 2], ops: ['+', '+'], result: 9 };
 }
 
-/* ══ 小超市：客人買兩樣東西、付錢，學生看收銀機算出要找多少，點錢找給客人，按找好了才判定 ══
- * 作答只有「點錢」一種（沒有數字鍵）：總價要自己心算，收銀機只列每樣東西的價錢和客人付多少。
- *   加法：客人付整數（10 元、100 元…），重點在把兩樣東西加起來；
- *   減法：收銀機直接顯示總價，只練找零；
- *   加減混合：總價自己算，客人付的錢零零碎碎，找零的退位也照範圍。
- * 兩樣東西的價錢用同一個範圍的加法出（進不進位照範圍）。
- * 找錯了客人會生氣說出該找多少，學生要多退少補到對為止，但這一位算錯。 */
+/* ══ 小超市：客人買兩樣東西來結帳，一題只練一種算法（和上面選的加法／減法一致） ══
+ *   加法（q.kind 'add'）：客人問「一共要付多少錢？」，學生用數字鍵打總價（打在收銀機螢幕上），
+ *        對了客人剛好付這麼多、離開；兩樣東西的價錢用這個範圍的加法出（進不進位照範圍）。
+ *   減法（q.kind 'sub'）：收銀機直接顯示總價，客人付錢，學生點錢找零，按找好了才判定；
+ *        找零的退位照範圍。找錯了客人會生氣說出該找多少，學生要多退少補到對為止，但這一位算錯。
+ *   加減混合：每位客人隨機是加法或減法其中一種，不會一題裡兩種都做。 */
 /* [圖示, 名稱, 3D 造型（shop3d.js buildItem）] */
 var SHOP_ITEMS = {
   s: [['🍬', '糖果', 'candy'], ['✏️', '鉛筆', 'pencil'], ['🍎', '蘋果', 'apple'], ['🍊', '橘子', 'orange'], ['🥚', '雞蛋', 'egg'], ['🍭', '棒棒糖', 'lolly'], ['📏', '尺', 'ruler'], ['🧃', '果汁', 'juice']],
@@ -145,18 +144,13 @@ function moneySplit(n) {
 }
 
 function genShop(level, opId) {
+  var kind = opId === 'mix' ? pick(['add', 'sub']) : opId;
   var cross = level === 'w20c' || level === 'd2c' ? true : level === 'w20n' || level === 'd2n' ? false : null;
   var max = SHOP_MAX[level], pool = SHOP_ITEMS[level === 'd3' ? 'l' : level.charAt(0) === 'd' ? 'm' : 's'];
   for (var t = 0; t < 500; t++) {
-    var p = genPair(level, '+'), total = p[0] + p[1];
-    if (total >= max) continue;
-    var paid;
-    if (opId === 'add') {
-      /* 加法：付整數——湊到下一個整十（整百），或直接給一張大鈔 */
-      paid = pick(level === 'd3' ? [Math.ceil((total + 1) / 100) * 100, total < 500 ? 500 : 1000]
-        : level.charAt(0) === 'd' ? [Math.ceil((total + 1) / 10) * 10, total < 50 ? 50 : 100]
-        : [Math.ceil((total + 1) / 10) * 10]);
-    } else {
+    var p = genPair(level, '+'), total = p[0] + p[1], paid = total;
+    if (kind === 'add' ? total > max : total >= max) continue;
+    if (kind === 'sub') {
       var cands = [];
       for (var v = total + 1; v <= max; v++) if (cross === null || hasCross(v, '-', total) === cross) cands.push(v);
       if (!cands.length) continue;
@@ -165,11 +159,11 @@ function genShop(level, opId) {
       paid = nice.length && Math.random() < 0.75 ? pick(nice) : pick(cands);
     }
     var i0 = ri(0, pool.length - 1), i1 = (i0 + ri(1, pool.length - 1)) % pool.length, names = [pool[i0], pool[i1]];
-    return { fmt: 'shop', items: [{ icon: names[0][0], name: names[0][1], shape: names[0][2], price: p[0] }, { icon: names[1][0], name: names[1][1], shape: names[1][2], price: p[1] }],
-             total: total, paid: paid, change: paid - total, answer: paid - total, showTotal: opId === 'sub', cust: pick(SHOP_CUST) };
+    return { fmt: 'shop', kind: kind, items: [{ icon: names[0][0], name: names[0][1], shape: names[0][2], price: p[0] }, { icon: names[1][0], name: names[1][1], shape: names[1][2], price: p[1] }],
+             total: total, paid: paid, change: paid - total, answer: kind === 'add' ? total : paid - total, cust: pick(SHOP_CUST) };
   }
-  return { fmt: 'shop', items: [{ icon: '🍬', name: '糖果', shape: 'candy', price: 3 }, { icon: '🍎', name: '蘋果', shape: 'apple', price: 4 }],
-           total: 7, paid: 10, change: 3, answer: 3, showTotal: false, cust: '🧒' };
+  return { fmt: 'shop', kind: 'add', items: [{ icon: '🍬', name: '糖果', shape: 'candy', price: 3 }, { icon: '🍎', name: '蘋果', shape: 'apple', price: 4 }],
+           total: 7, paid: 7, change: 0, answer: 7, cust: '🧒' };
 }
 /* 客人說話（中文語音）；kind 'count' 是學生拿錢時數出來的總數，客人正在說話時不打斷客人 */
 var _shopTalk = { kind: null };
@@ -313,8 +307,8 @@ function renderQuestion() {
   resetInput(q);
   hideFeedback();
   setKeypad(true);
-  /* 小超市只用點錢作答，不放數字鍵盤 */
-  document.getElementById('keypad').classList.toggle('hidden', q.fmt === 'shop');
+  /* 小超市找零只用點錢作答，不放數字鍵盤；算總價（加法）3D 版等客人問了才出現 */
+  document.getElementById('keypad').classList.toggle('hidden', q.fmt === 'shop' && (q.kind === 'sub' || shop3d));
   if (q.fmt === 'shop' && shop3d) { shop3dArrive(q); return; }
   renderInput();
 }
@@ -358,9 +352,10 @@ function shopPay(q) {
 function shopScreen(q) {
   var lines = [];
   q.items.forEach(function(it, i) { if (q.scanned[i] === true) lines.push([it.name, it.price]); });
-  if (q.scanned[0] === true && q.scanned[1] === true) lines.push(['總價', q.showTotal || q.done ? q.total : '', true]);
+  if (q.scanned[0] === true && q.scanned[1] === true)
+    lines.push(['總價', q.kind === 'sub' || q.done ? q.total : q.phase === 'total' ? (inp.slot || '?') : '', true]);
   if (q.paidShown) lines.push(['收', q.paid]);
-  if (q.paidShown) lines.push(['找零', q.done ? q.change : '?', true]);
+  if (q.paidShown && q.kind === 'sub') lines.push(['找零', q.done ? q.change : '?', true]);
   Shop3D.screen(lines.filter(function(l) { return l[1] !== ''; }));
 }
 Shop3D.onTap = function(t) {
@@ -372,17 +367,52 @@ Shop3D.onTap = function(t) {
     Shop3D.scan(t.i).then(function() {
       if (curQ() !== q) return;
       q.scanned[t.i] = true; shopScreen(q);
-      if (q.scanned[0] === true && q.scanned[1] === true) shopPay(q);
+      if (q.scanned[0] === true && q.scanned[1] === true) { if (q.kind === 'add') shopAskTotal(q); else shopPay(q); }
     });
   } else if (t.kind === 'slot') shopGive(t.d);
   else if (t.kind === 'tray') shopRemove(t.d);
-  else if (t.kind === 'ok' && q.phase === 'input') submit();
+  else if (t.kind === 'ok' && (q.phase === 'input' || q.phase === 'total')) submit();
 };
+/* 加法：兩樣都掃好，客人問總價，學生用數字鍵打在收銀機上（綠色按鈕或鍵盤的確定送出） */
+function shopAskTotal(q) {
+  q.phase = 'total'; q.busy = false;
+  custSay('一共要付多少錢？');
+  shopIdleReset(q);
+  Shop3D.enableTap({ ok: true }); Shop3D.okEnabled(true);
+  document.getElementById('keypad').classList.remove('hidden');
+  renderInput();
+}
+/* 加法答對：客人剛好付這麼多，拿了東西離開 */
+function shopTotalDone(q) {
+  q.done = true; q.mark = 'right';
+  if (!q.miss) { round.correct++; round.totalCorrect++; }
+  round.totalAnswered++;
+  document.getElementById('hud-correct').textContent = round.correct;
+  try { sfxCorrect(); } catch (e) {}
+  setKeypad(false);
+  if (!shop3d) {
+    renderInput();
+    showFeedback('ok', q.miss ? '⭕ 這樣才對了' : '⭕ 答對了！', '');
+    setTimeout(function() { if (curQ() === q) nextQuestion(); }, 1200);
+    return;
+  }
+  hideFeedback();
+  shopIdleReset(null);
+  Shop3D.enableTap({}); Shop3D.okEnabled(false);
+  q.phase = 'pay'; q.busy = true;
+  renderInput();
+  custSay('好，給你 ' + q.total + ' 元。', q.miss ? 'normal' : 'happy');
+  Shop3D.pay(q).then(function() {
+    if (!round || curQ() !== q) return;
+    q.paidShown = true; shopScreen(q);
+    return Shop3D.leave();
+  }).then(function() { if (round && curQ() === q) nextQuestion(); });
+}
 
 /* ── 作答狀態 ── */
 var inp = null;
 function resetInput(q) {
-  if (q.fmt === 'shop') {
+  if (q.fmt === 'shop' && q.kind === 'sub') {
     inp = { coins: [], hist: [] };
   } else if (q.fmt === 'v') {
     var W = Math.max(nDigits(q.terms[0]), nDigits(q.terms[1]), nDigits(q.result));
@@ -408,6 +438,7 @@ function pressKey(k) {
   if (k === 'ok') { submit(); return; }
   if (inp.coins) return;   // 小超市拿錢那一步不用數字鍵
   var q = curQ();
+  if (q.fmt === 'shop' && shop3d && q.phase !== 'total') return;   // 客人還沒問總價
   q.mark = null;
   if (!inp.ans) {
     if (k === 'del') inp.slot = inp.slot.slice(0, -1);
@@ -496,25 +527,34 @@ function renderShop3D(q, area) {
     stage = document.getElementById('shop3d-stage');
   }
   Shop3D.mount(stage);
+  if (q.phase === 'total') shopScreen(q);
   document.getElementById('q-hint').textContent =
     q.phase === 'arrive' ? '客人來結帳了…' :
     q.phase === 'scan' ? '點輸送帶上的商品，一樣一樣掃描' :
+    q.phase === 'total' ? '兩樣東西一共多少元？用數字鍵打出來' :
     q.phase === 'pay' ? '客人付錢…' : '看收銀機，算算要找多少錢，點錢櫃裡的錢找給客人，找好了按綠色按鈕';
 }
 
 /* 2D 版（不支援 3D 時）：同樣只點錢作答 */
 function renderShop(q, area) {
   if (shop3d) { renderShop3D(q, area); return; }
-  document.getElementById('q-hint').textContent = '看收銀機，算算要找多少錢，點下面的錢找給客人';
+  var add = q.kind === 'add';
+  document.getElementById('q-hint').textContent = add ? '兩樣東西一共多少元？用數字鍵打出來' : '看收銀機，算算要找多少錢，點下面的錢找給客人';
   function val(n) { return '<span class="shop-val">' + n + '</span>'; }
   var h = '<div class="shop"><div class="shop-counter">' +
-    '<div class="shop-cust"><span class="shop-cust-face">' + q.cust + '</span><span class="shop-bubble">我要買這些</span></div>' +
+    '<div class="shop-cust"><span class="shop-cust-face">' + q.cust + '</span><span class="shop-bubble">' + (add ? '一共要付多少錢？' : '我要買這些') + '</span></div>' +
     '<div class="shop-items">' + q.items.map(function(it) {
       return '<div class="shop-item"><span class="shop-emoji">' + it.icon + '</span><span class="shop-name">' + it.name + '</span>' +
              '<span class="shop-tag">' + it.price + ' 元</span></div>';
     }).join('') + '</div></div>';
   h += '<div class="shop-reg">';
-  if (q.showTotal || q.done) h += '<div class="shop-row"><span class="shop-lbl">總價</span>' + val(q.total) + '<span class="shop-unit">元</span></div>';
+  if (add) {
+    var cls = 'slot' + (q.done ? '' : ' active') + (q.mark ? ' ' + q.mark : '');
+    area.innerHTML = h + '<div class="shop-row"><span class="shop-lbl">總價</span><span class="' + cls + '">' + escHtml(inp.slot) +
+      '</span><span class="shop-unit">元</span></div></div></div>';
+    return;
+  }
+  h += '<div class="shop-row"><span class="shop-lbl">總價</span>' + val(q.total) + '<span class="shop-unit">元</span></div>';
   h += '<div class="shop-row"><span class="shop-lbl">客人付</span>' + val(q.paid) + '<span class="shop-unit">元</span></div>' +
        '<div class="shop-paid">' + moneySplit(q.paid).map(function(d) { return moneyImg(d); }).join('') + '</div>';
   if (q.done) h += '<div class="shop-row"><span class="shop-lbl">找零</span>' + val(q.change) + '<span class="shop-unit">元</span></div>';
@@ -566,6 +606,7 @@ function shopTake(i) { shopRemove(inp.coins[i]); }
 function submit() {
   var q = curQ();
   if (inp.coins) { submitCoins(q); return; }
+  if (q.fmt === 'shop') { submitTotal(q); return; }
   var v = inputValue();
   if (v === null) { showToast('先輸入答案喔'); return; }
   if (isNaN(v)) { showToast('中間還有格子沒填'); return; }
@@ -630,6 +671,31 @@ function submitCoins(q) {
   q.mark = 'wrong';
   renderInput();
   showFeedback('bad', '😠 客人生氣了', msg + '<br>' + explainHtml(q, true));
+}
+
+/* 小超市加法：打好總價按確定。
+ * 練習第一次錯：客人說兩樣東西的價錢、提示怎麼加（不講答案）；再錯或測驗：客人說出總價，學生自己打進去才結帳。
+ * 有錯這一位就算錯（測驗下一輪再考）。 */
+function submitTotal(q) {
+  if (shop3d && q.phase !== 'total') return;
+  var v = inputValue();
+  if (v === null) { if (shop3d) custSay('一共要付多少錢？'); else showToast('先輸入總價喔'); return; }
+  q.tries++;
+  if (v === q.total) { shopTotalDone(q); return; }
+  try { sfxWrong(); } catch (e) {}
+  if (!q.miss) { q.miss = true; if (round.mode === 'exam') round.failed.push(q); }
+  var a = q.items[0].price, b = q.items[1].price;
+  var reveal = round.mode === 'exam' || q.tries > 1;
+  var msg = '不對喔，' + a + ' 元加 ' + b + ' 元' + (reveal ? '是 ' + q.total + ' 元。' : '，再算一次。');
+  if (shop3d) custSay(msg, 'angry');
+  q.mark = 'wrong';
+  renderInput();
+  if (reveal) showFeedback('bad', '看看解法，再把總價打進去', explainHtml(q, true));
+  else showFeedback('hint', '💡 再想一想', explainHtml(q, false));
+  setTimeout(function() {
+    if (!round || curQ() !== q || q.done) return;
+    q.mark = null; resetInput(q); renderInput();
+  }, 900);
 }
 
 function shopDone(q) {
@@ -790,11 +856,12 @@ function coreHint(core, reveal) {
   return small ? smallHint(core, reveal) : columnHint(core, reveal);
 }
 
-/* 小超市（2D 版答錯時）：總價用加的、找零用減的、拿錢先拿大的 */
+/* 小超市：總價把兩樣東西加起來（附十格框／手指／直式說明）；找零用減的、拿錢先拿大的（2D 版答錯時） */
 function shopHint(q, reveal) {
   var a = q.items[0].price, b = q.items[1].price;
-  var sub = (q.showTotal ? '' : '先把兩樣東西加起來：' + eq(a, '+', b, q.total, reveal) + '<br>') +
-    '客人付的錢減掉總價，就是要找的錢：' + eq(q.paid, '-', q.total, q.change, reveal) + '<br>';
+  if (q.kind === 'add') return '把兩樣東西的價錢加起來：' + eq(a, '+', b, q.total, reveal) + '<br>' +
+    coreHint({ x: a, op: '+', y: b, z: q.total }, reveal);
+  var sub = '客人付的錢減掉總價，就是要找的錢：' + eq(q.paid, '-', q.total, q.change, reveal) + '<br>';
   if (!reveal) return sub + '算出來以後，先拿大的錢、再拿小的，一邊拿一邊數。';
   var cnt = {}, order = [];
   moneySplit(q.change).forEach(function(d) { if (!cnt[d]) { cnt[d] = 0; order.push(d); } cnt[d]++; });
