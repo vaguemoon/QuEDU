@@ -111,6 +111,16 @@ function makeQuestion() {
   return q;
 }
 
+/* 測驗：不拆步驟，直接填答案（使用者 2026-12 要求）；答錯才把練習的步驟全部填好列出來當解法 */
+function buildAnswerOnly(q) {
+  q.cells = [{ type: 'num', v: q.answer, tip: '', val: '', st: '', miss: 0 }];
+  q.steps = [{ t: '算出答案', row: [{ w: '答：' }, { c: 0 }, { w: q.unit }], first: 0 }];
+}
+function showSolution(q) {
+  buildSteps(q);
+  q.cells.forEach(function(cl) { cl.val = String(cl.v); cl.st = 'shown'; });
+}
+
 /* 每題拆成幾步：cells 是要填的格子（num 用數字鍵、choice 點選項），steps 是畫面上的每一步 */
 function buildSteps(q) {
   var c = q.c, o = c.obj, cl = c.cls, u = c.u, rel = REL[q.cs], n = q.n, g = q.g, d = q.d;
@@ -302,7 +312,7 @@ function curQ() { return round.qs[round.idx]; }
 function renderQuestion() {
   var q = curQ();
   q.done = false; q.miss = 0; q.ci = 0; q.tip = ''; q.tipAt = -1; q.badCh = null; q.failed = false;
-  buildSteps(q);
+  if (round.mode === 'exam') buildAnswerOnly(q); else buildSteps(q);
   var hudR = document.getElementById('hud-round');
   hudR.classList.toggle('hidden', round.mode !== 'exam');
   hudR.textContent = 'Round ' + round.roundNo;
@@ -387,10 +397,15 @@ function judge(q, given) {
   }
   cl.miss++; q.miss++;
   try { sfxWrong(); } catch (e) {}
-  /* 測驗：錯了直接幫他填好、不出提示，這題下一輪重考；練習：出這一格的提示，同一格錯兩次才幫他填 */
-  if (round.mode === 'practice') { q.tip = cl.tip; q.tipAt = i; }
-  if (round.mode === 'exam' || cl.miss >= 2) {
-    if (round.mode === 'exam' && !q.failed) { q.failed = true; round.failed.push(q); }
+  /* 測驗：答錯列出整題的解法（步驟都填好），這題下一輪重考；練習：出這一格的提示，同一格錯兩次才幫他填 */
+  if (round.mode === 'exam') {
+    if (!q.failed) { q.failed = true; round.failed.push(q); }
+    showSolution(q); q.ci = q.cells.length - 1;
+    advance(q);
+    return;
+  }
+  q.tip = cl.tip; q.tipAt = i;
+  if (cl.miss >= 2) {
     cl.st = 'shown'; cl.val = String(cl.v); q.badCh = null;
     advance(q);
     return;
@@ -423,6 +438,7 @@ function advance(q) {
     setTimeout(function() { if (round && curQ() === q) nextQuestion(); }, 1500);
     return;
   }
+  if (round.mode === 'exam') { showFeedback('bad', '答案是 ' + q.answer + ' ' + q.unit + '，看看上面是怎麼算的', '', true); return; }
   var helped = q.cells.some(function(c) { return c.st === 'shown'; });
   showFeedback('bad', helped ? '橘色的格子是幫你填的，看一看再按下一題' : '做完了！有算錯的地方，看一看再按下一題', '', true);
 }
