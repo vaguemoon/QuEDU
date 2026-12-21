@@ -38,7 +38,8 @@ var QU_APP_GROUPS = {
     { key: 'calc',    label: '計算' },
     { key: 'frac',    label: '分數與小數' },
     { key: 'measure', label: '量與實測' },
-    { key: 'shape',   label: '圖形' }
+    { key: 'shape',   label: '圖形' },
+    { key: 'solve',   label: '解題' }
   ]
 };
 
@@ -130,6 +131,13 @@ var QU_APPS = [
     type: 'learn', category: 'math', group: 'shape',
     theme: 'theme-teal', badge: '幾何趣', badgeClass: 'green',
     progress: null
+  },
+  {
+    id: 'solve', file: 'apps/learn/math/solve/index.html',
+    icon: '🧩', name: '解題趣', desc: '間隔問題',
+    type: 'learn', category: 'math', group: 'solve',
+    theme: 'theme-orange', badge: '解題趣', badgeClass: 'orange',
+    progress: 'solve', summarize: _quTotalCorrect
   },
   {
     id: 'exam-reader', file: 'apps/quiz/word-to-reader/index.html',
