@@ -387,8 +387,8 @@ function judge(q, given) {
   }
   cl.miss++; q.miss++;
   try { sfxWrong(); } catch (e) {}
-  q.tip = cl.tip; q.tipAt = i;
-  /* 測驗：錯了直接幫他填好、這題下一輪重考；練習：同一格錯兩次才幫他填 */
+  /* 測驗：錯了直接幫他填好、不出提示，這題下一輪重考；練習：出這一格的提示，同一格錯兩次才幫他填 */
+  if (round.mode === 'practice') { q.tip = cl.tip; q.tipAt = i; }
   if (round.mode === 'exam' || cl.miss >= 2) {
     if (round.mode === 'exam' && !q.failed) { q.failed = true; round.failed.push(q); }
     cl.st = 'shown'; cl.val = String(cl.v); q.badCh = null;
