@@ -82,6 +82,21 @@ function loadCharInfo(char) {
     .catch(function(e) { console.warn('loadCharInfo:', e); showCharInfoError(); });
 }
 
+/**
+ * 這一課要用的讀音排第一（管理員在各課破音字管理選的，例：鑰匙的匙 ˙ㄕ），其餘照萌典順序
+ * 注音 tab 預設、生字卡上的注音、朗讀語境詞都取第一個
+ */
+function lessonHeteronyms(char, info) {
+  var list = (info && info.heteronyms) || [];
+  var want = typeof getCurriculumCharReading === 'function' ? getCurriculumCharReading(char) : null;
+  if (!want) return list;
+  function norm(s) { return String(s || '').replace(/·/g, '˙').replace(/\s/g, ''); }
+  var i = -1;
+  list.forEach(function(h, k) { if (i < 0 && norm(h.bopomofo) === norm(want)) i = k; });
+  if (i <= 0) return list;
+  return [list[i]].concat(list.slice(0, i), list.slice(i + 1));
+}
+
 function applyCharInfo(info) {
   var elR = document.getElementById('info-radical');
   var elS = document.getElementById('info-strokes');
@@ -93,10 +108,9 @@ function applyCharInfo(info) {
   if (!elT) return;
 
   elT.innerHTML = '';
-  var heteronyms = info.heteronyms || [];
-  if (!heteronyms.length) { elT.textContent = '－'; return; }
-
   var char = (typeof chars !== 'undefined' && typeof currentIdx !== 'undefined') ? chars[currentIdx] : null;
+  var heteronyms = lessonHeteronyms(char, info);
+  if (!heteronyms.length) { elT.textContent = '－'; return; }
 
   // 初始語境詞：使用第一個讀音的第一個造詞，讓 speakChar 能正確發破音字
   if (char && heteronyms[0] && heteronyms[0].wordDefPairs && heteronyms[0].wordDefPairs.length > 0) {
@@ -213,9 +227,10 @@ function preloadCharInfoAll(charArray) {
           strokes:    data.stroke_count != null ? String(data.stroke_count) : '－',
           heteronyms: heteronyms
         };
-        // 以第一個讀音的第一個造詞初始化語境詞
-        if (heteronyms[0] && heteronyms[0].wordDefPairs && heteronyms[0].wordDefPairs.length > 0) {
-          setCharSpeakContext(c, heteronyms[0].wordDefPairs[0].word);
+        // 以這一課讀音（沒設定就是第一個讀音）的第一個造詞初始化語境詞
+        var h0 = lessonHeteronyms(c, charInfoCache[c])[0];
+        if (h0 && h0.wordDefPairs && h0.wordDefPairs.length > 0) {
+          setCharSpeakContext(c, h0.wordDefPairs[0].word);
         }
         if (typeof updateCardZhuyin === 'function') updateCardZhuyin(c);
       })

@@ -71,7 +71,8 @@ function renderMenu() {
       ? 'onCardSelectToggle(' + i + ')'
       : 'onCardClick(event,' + i + ')';
     var info = charInfoCache[c];
-    var zhuyin = (info && info.heteronyms && info.heteronyms[0]) ? info.heteronyms[0].bopomofo : '';
+    var h0 = lessonHeteronyms(c, info)[0];
+    var zhuyin = h0 ? h0.bopomofo : '';
     return '<div class="' + card + '" id="card-' + i + '" onclick="' + onclick + '">'
       + (sel ? '<div class="char-card-select-check">✓</div>' : '<div class="char-card-check">✓</div>')
       + '<div class="char-card-zhuyin">' + zhuyin + '</div>'
@@ -90,10 +91,8 @@ function updateCardZhuyin(c) {
   if (!card) return;
   var el = card.querySelector('.char-card-zhuyin');
   if (!el) return;
-  var info = charInfoCache[c];
-  if (info && info.heteronyms && info.heteronyms[0]) {
-    el.textContent = info.heteronyms[0].bopomofo || '';
-  }
+  var h0 = lessonHeteronyms(c, charInfoCache[c])[0];
+  if (h0) el.textContent = h0.bopomofo || '';
 }
 
 /**

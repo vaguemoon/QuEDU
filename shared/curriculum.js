@@ -31,6 +31,12 @@ function getCurriculumCharOverride(char) {
   return _currCharOverrides[char] || null;
 }
 
+// 管理員在「各課破音字管理」選的讀音 { char: 注音 }，畫面顯示注音的 app 用來把這個讀音排第一
+var _currCharReadings = {};
+function getCurriculumCharReading(char) {
+  return _currCharReadings[char] || null;
+}
+
 var curriculumData     = {}; // { verId: { name, books: { grade: [lesson...] } } }
 var currSelectedVer    = null;
 var currSelectedBook   = null;
@@ -287,14 +293,17 @@ function startCurriculumLesson() {
   // 單獨唸生字時要唸的文字，讓所有 app 的 getCurriculumCharOverride() 即時生效：
   // 管理員選的讀音（charOverrides.zhuyin），或語音引擎已知會唸錯的字（zh-tts.js 的 ZH_TTS_MISREAD），
   // 換成同音字來唸（例：划 單唸會被唸成 ㄏㄨㄚˋ，改唸「滑」）。
-  // ttsText 是 2026-10 以前後台可以直接填的朗讀文字，舊資料還有就照用
+  // ttsText 是 2026-10 以前後台可以直接填的朗讀文字，舊資料還有就照用。
+  // 輕聲（鑰匙的 ˙ㄕ）語音引擎單唸不出來，改唸同音節的一聲（˙ㄕ → 師），比唸成另一個讀音（ㄔˊ）接近
   _currCharOverrides = {};
+  _currCharReadings = {};
   var _ovs = lesson.charOverrides || {};
   (lesson.chars || []).concat(Object.keys(_ovs)).forEach(function(c) {
     var ov = _ovs[c] || {};
+    if (ov.zhuyin) _currCharReadings[c] = ov.zhuyin;
     if (ov.ttsText) { _currCharOverrides[c] = ov.ttsText; return; }
     if (typeof zhSameSoundChar !== 'function') return;
-    var sub = ov.zhuyin ? zhSameSoundChar(ov.zhuyin) : ZH_TTS_MISREAD[c];
+    var sub = ov.zhuyin ? zhSameSoundChar(ov.zhuyin.replace(/[˙·]/g, '')) : ZH_TTS_MISREAD[c];
     if (sub && sub !== c) _currCharOverrides[c] = sub;
   });
 
