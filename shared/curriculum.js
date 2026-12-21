@@ -294,7 +294,8 @@ function startCurriculumLesson() {
   // 管理員選的讀音（charOverrides.zhuyin），或語音引擎已知會唸錯的字（zh-tts.js 的 ZH_TTS_MISREAD），
   // 換成同音字來唸（例：划 單唸會被唸成 ㄏㄨㄚˋ，改唸「滑」）。
   // ttsText 是 2026-10 以前後台可以直接填的朗讀文字，舊資料還有就照用。
-  // 輕聲（鑰匙的 ˙ㄕ）語音引擎單唸不出來，改唸同音節的一聲（˙ㄕ → 師），比唸成另一個讀音（ㄔˊ）接近
+  // 輕聲（鑰匙的 ˙ㄕ）語音引擎單唸不出來，就唸這個字本身（匙 → ㄔˊ），不換同音字也不唸造詞：
+  // 唸成一聲的同音字（師）不是這個字的讀音，使用者要求寧可唸這個字的另一個讀音（2026-12）
   _currCharOverrides = {};
   _currCharReadings = {};
   var _ovs = lesson.charOverrides || {};
@@ -302,8 +303,9 @@ function startCurriculumLesson() {
     var ov = _ovs[c] || {};
     if (ov.zhuyin) _currCharReadings[c] = ov.zhuyin;
     if (ov.ttsText) { _currCharOverrides[c] = ov.ttsText; return; }
+    if (ov.zhuyin && /[˙·]/.test(ov.zhuyin)) { _currCharOverrides[c] = c; return; }
     if (typeof zhSameSoundChar !== 'function') return;
-    var sub = ov.zhuyin ? zhSameSoundChar(ov.zhuyin.replace(/[˙·]/g, '')) : ZH_TTS_MISREAD[c];
+    var sub = ov.zhuyin ? zhSameSoundChar(ov.zhuyin) : ZH_TTS_MISREAD[c];
     if (sub && sub !== c) _currCharOverrides[c] = sub;
   });
 
