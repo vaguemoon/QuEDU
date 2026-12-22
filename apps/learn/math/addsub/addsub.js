@@ -416,8 +416,8 @@ function resetInput(q) {
     inp = { coins: [], hist: [] };
   } else if (q.fmt === 'v') {
     var W = Math.max(nDigits(q.terms[0]), nDigits(q.terms[1]), nDigits(q.result));
-    inp = { W: W, ans: [], carry: [], active: { t: 'ans', p: 0 }, lastAns: 0 };
-    for (var i = 0; i < W; i++) { inp.ans.push(''); inp.carry.push(''); }
+    inp = { W: W, ans: [], carry: [], strike: [], active: { t: 'ans', p: 0 }, lastAns: 0 };
+    for (var i = 0; i < W; i++) { inp.ans.push(''); inp.carry.push(''); inp.strike.push(false); }
   } else {
     inp = { slot: '', max: nDigits(q.answer) + 1 };
   }
@@ -445,9 +445,11 @@ function pressKey(k) {
     else if (inp.slot === '0') inp.slot = k;
     else if (inp.slot.length < inp.max) inp.slot += k;
   } else if (inp.active.t === 'carry') {
-    var cp = inp.active.p;
-    inp.carry[cp] = k === 'del' ? '' : k;
-    inp.active = { t: 'ans', p: inp.lastAns };
+    var cp = inp.active.p, two = borrowTwo(q, cp);
+    /* 減法借位格可以寫兩位（個位上方借來的 10、十位借給個位後又借到的 12）：打 1 先停著等第二位 */
+    if (k === 'del') inp.carry[cp] = inp.carry[cp].slice(0, -1);
+    else inp.carry[cp] = two && inp.carry[cp] === '1' ? '1' + k : k;
+    if (k !== 'del' && !(two && inp.carry[cp] === '1')) inp.active = { t: 'ans', p: inp.lastAns };
   } else {
     var p = inp.active.p;
     if (k === 'del') {
@@ -459,6 +461,17 @@ function pressKey(k) {
     }
     inp.lastAns = inp.active.p;
   }
+  renderInput();
+}
+
+/* 減法被減數的位：上面的借位格可以寫兩位，最高位借出去不會再借到，只要一位 */
+function borrowTwo(q, p) { return q.ops[0] === '-' && p < nDigits(q.terms[0]) - 1; }
+
+/* 減法：點被減數的數字把它劃掉（借走 1 之後在上面的小格寫新的數） */
+function toggleStrike(p) {
+  if (!round || curQ().done || !inp.strike) return;
+  inp.strike[p] = !inp.strike[p];
+  if (inp.strike[p]) inp.active = { t: 'carry', p: p };
   renderInput();
 }
 
@@ -489,15 +502,19 @@ function renderInput() {
   }
   var W = inp.W, a = q.terms[0], b = q.terms[1], h = '';
   function digitCell(n, p) { return '<div class="vt-cell">' + (p < nDigits(n) ? digitAt(n, p) : '') + '</div>'; }
-  /* 進位／借位小格（個位上方不需要） */
+  /* 加法：進位小格（個位上方不需要）；減法：被減數每一位上方都有借位格（個位上方寫借來的 10），被減數的數字點一下可以劃掉 */
+  var sub = q.ops[0] === '-';
   h += '<div></div>';
   for (var p = W - 1; p >= 0; p--) {
-    if (p === 0) { h += '<div></div>'; continue; }
+    if (sub ? p >= nDigits(a) : p === 0) { h += '<div></div>'; continue; }
     var act = !q.done && inp.active.t === 'carry' && inp.active.p === p;
-    h += '<div class="vt-carry' + (inp.carry[p] ? ' filled' : '') + (act ? ' active' : '') + '" onclick="selectCell(\'carry\',' + p + ')">' + inp.carry[p] + '</div>';
+    h += '<div class="vt-carry' + (borrowTwo(q, p) ? ' two' : '') + (inp.carry[p] ? ' filled' : '') + (act ? ' active' : '') + '" onclick="selectCell(\'carry\',' + p + ')">' + inp.carry[p] + '</div>';
   }
   h += '<div class="vt-cell"></div>';
-  for (p = W - 1; p >= 0; p--) h += digitCell(a, p);
+  for (p = W - 1; p >= 0; p--) {
+    if (sub && p < nDigits(a)) h += '<div class="vt-cell vt-strikable' + (inp.strike[p] ? ' struck' : '') + '" onclick="toggleStrike(' + p + ')">' + digitAt(a, p) + '</div>';
+    else h += digitCell(a, p);
+  }
   h += '<div class="vt-cell vt-op">' + SIGN[q.ops[0]] + '</div>';
   for (p = W - 1; p >= 0; p--) h += digitCell(b, p);
   h += '<div class="vt-line" style="grid-column:1 / -1"></div>';
@@ -512,7 +529,7 @@ function renderInput() {
     h += '<div class="vt-ans' + (actA ? ' active' : '') + mk + '" onclick="selectCell(\'ans\',' + p + ')">' + inp.ans[p] + '</div>';
   }
   area.innerHTML = '<div><div class="vt" style="grid-template-columns:repeat(' + (W + 1) + ',auto)">' + h + '</div>' +
-    '<div class="vt-note">上面的小格可以寫進位、借位（不計分）</div></div>';
+    '<div class="vt-note">' + (sub ? '借位：點數字可以劃掉，上面的小格寫借位後的數（不計分）' : '上面的小格可以寫進位（不計分）') + '</div></div>';
 }
 
 /* 小超市畫面：左邊櫃台上的東西，右邊收銀機（總價、客人付、找零、拿錢） */

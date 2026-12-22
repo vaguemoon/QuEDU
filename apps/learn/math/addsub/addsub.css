@@ -145,6 +145,13 @@ button { touch-action: manipulation; }
   font-size: 1.5rem; color: var(--as-carry); border: 2px dashed var(--border); border-radius: 8px; cursor: pointer;
 }
 .vt-carry.filled { border-style: solid; border-color: var(--as-carry); }
+.vt-carry.two { width: auto; min-width: 1.2em; padding: 0 4px; }   /* 減法借位格可寫兩位（10） */
+.vt-strikable { position: relative; cursor: pointer; }
+.vt-strikable.struck { color: var(--muted); }
+.vt-strikable.struck::after {
+  content: ''; position: absolute; left: 8%; right: 8%; top: 50%;
+  border-top: 4px solid var(--as-carry); transform: rotate(-50deg);
+}
 .vt-ans {
   width: 1.2em; height: 1.25em; display: flex; align-items: center; justify-content: center;
   font-size: 3.2rem; line-height: 1; border: 3px solid var(--text); border-radius: 10px; cursor: pointer; background: var(--white);
