@@ -2,7 +2,7 @@
  *
  * 轉輪的範圍在首頁設定：最大的位（萬位～個位）到最小的位（個位～千分位），例如千位到百分位就是 6 個轉輪。
  * 程度 id 用 'h{最大位}d{小數位數}'：h3d2 ＝ 千位～百分位（進度 status 也用這個當 key）。
- * 每個轉輪上面標位值，轉輪上下的 ▲▼（或在轉輪上往上、往下滑）＝ 這一位多 1、少 1；
+ * 每個轉輪上面標位名和一格是多少（個位 1、十分位 0.1），轉輪上下的 ▲▼（或在轉輪上往上、往下滑）＝ 這一位多 1、少 1；
  * 跟里程表一樣會進位、退位：百分位 9 再往上轉，十分位跟著轉一格。
  * 題目只動一位：多／少「幾個某一位」（+300、−70、+0.05、2.02 多 0.01），一半以上會進位、退位，進退位拉霸機自己處理。
  *   （使用者不要兩位以上一起變的題目，例如少 105.31）
@@ -109,7 +109,7 @@ function slotMachineHtml(L, avail, withOk) {
     if (L.dp && i === L.n - L.dp) h += '<div class="slot-dot"></div>';
     var pl = SLOT_PLACE[slotPow(L, i)];
     h += '<div class="slot-col p-' + pl[1] + '" id="slot-col-' + i + '">' +
-           '<div class="slot-lab">' + pl[0] + '</div>' +
+           '<div class="slot-lab">' + pl[0] + '<span class="slot-unit">' + slotUnit(L, i) + '</span></div>' +
            '<button class="slot-arr" data-sup="' + i + '">▲</button>' +
            '<div class="slot-win" data-swin="' + i + '"><div class="slot-strip" id="slot-strip-' + i + '"></div></div>' +
            '<button class="slot-arr" data-sdn="' + i + '">▼</button>' +

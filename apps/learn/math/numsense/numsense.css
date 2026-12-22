@@ -570,6 +570,8 @@ button { touch-action: manipulation; }
 .slot-reels { display: flex; align-items: center; gap: 12px; }
 .slot-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .slot-lab { width: var(--slot-w); padding: 4px 0; border-radius: 10px; text-align: center; font-size: var(--slot-lab); white-space: nowrap; font-weight: 900; background: var(--white); }
+/* 這一位一格是多少（個位 1、十分位 0.1） */
+.slot-unit { display: block; height: 1.25em; line-height: 1.25em; font-family: var(--num-font); font-size: 1.05em; }
 .p-hun .slot-lab    { color: var(--ns-hun);    box-shadow: inset 0 0 0 3px var(--ns-hun); }
 .p-ten .slot-lab    { color: var(--ns-ten);    box-shadow: inset 0 0 0 3px var(--ns-ten); }
 .p-one .slot-lab    { color: var(--ns-one);    box-shadow: inset 0 0 0 3px var(--ns-one); }
@@ -611,7 +613,7 @@ button { touch-action: manipulation; }
 .slot-strip span.cur.dim { color: var(--ns-mute); }
 .slot-col.slot-carry .slot-win { animation: slot-carry .5s; }
 @keyframes slot-carry { 0% { box-shadow: 0 0 0 6px var(--slot-gold); } }
-.slot-dot { width: 20px; height: 20px; margin-top: calc(var(--slot-cell) * 0.7); border-radius: 50%; background: var(--white); flex-shrink: 0; }
+.slot-dot { width: 20px; height: 20px; margin-top: calc(var(--slot-cell) * 0.7 + var(--slot-lab) * 1.3125); border-radius: 50%; background: var(--white); flex-shrink: 0; }
 .slot-shake { animation: slot-shake .45s; }
 @keyframes slot-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
