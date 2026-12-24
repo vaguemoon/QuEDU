@@ -16,6 +16,10 @@
  *   npm pack hanzi-writer-data@2.0.1 && tar xzf hanzi-writer-data-2.0.1.tgz
  *   npm i playwright-core   # 用本機 Chrome 判斷點是否在部首範圍內
  *   node build-strokes-tw.js zsd/json package <專案>/assets/data/strokes-tw
+ *
+ * 教育部資料只有常用字。課本用到的次常用字用兩個常用字的部件拼起來（筆畫都是教育部的，位置照原字），
+ * 重新產生後要再補回來：
+ *   939a 鎚 ＝ 錘(9318) 前 8 畫（釒）＋ 槌(69cc) 第 5 畫以後（追），radStrokes [0..7]
  */
 'use strict';
 const fs = require('fs'), path = require('path');
