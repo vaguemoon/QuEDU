@@ -197,6 +197,39 @@
 .scratch-size-val::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .scratch-size-val:focus { outline: none; border-color: var(--blue, #4a90d9); box-shadow: 0 0 0 3px var(--blue-lt, #e8f4fd); }
 
+.scratch-size-val.editing { border-color: var(--blue, #4a90d9); box-shadow: 0 0 0 3px var(--blue-lt, #e8f4fd); }
+
+/* 粗細數字鍵盤（點數字框跳出，平板叫不出系統鍵盤） */
+.scratch-numpad {
+  position: fixed;
+  z-index: 9499;
+  display: none;
+  grid-template-columns: repeat(3, 56px);
+  gap: 6px;
+  padding: 8px;
+  background: white;
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.scratch-numpad.open { display: grid; }
+.scratch-numpad button {
+  height: 50px;
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: white;
+  color: var(--text, #1e293b);
+  font-family: 'Courier New', monospace;
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.scratch-numpad button:active { transform: scale(.94); background: var(--blue-lt, #e8f4fd); }
+.scratch-numpad button.del { color: var(--muted, #64748b); font-size: 1.3rem; }
+.scratch-numpad button.ok  { background: var(--blue, #4a90d9); border-color: var(--blue, #4a90d9); color: white; }
+
 /* 滑桿：拖動快速調粗細，圓鈕做大一點方便手指按 */
 .scratch-size-range {
   width: 140px;

@@ -87,7 +87,7 @@
           + '<button class="scratch-size-btn" id="scratch-size-minus" aria-label="縮小">−</button>'
           + '<input type="range" class="scratch-size-range" id="scratch-size-range" aria-label="粗細">'
           + '<button class="scratch-size-btn" id="scratch-size-plus" aria-label="放大">＋</button>'
-          + '<input type="number" inputmode="numeric" class="scratch-size-val" id="scratch-size-val" aria-label="粗細數字">'
+          + '<input type="number" inputmode="none" class="scratch-size-val" id="scratch-size-val" aria-label="粗細數字">'
         + '</div>'
         + '<span class="scratch-sep"></span>'
         + '<button class="scratch-pause-btn" id="scratch-pause">👆 點畫面作答</button>'
@@ -100,6 +100,16 @@
       + '<canvas id="scratch-canvas" class="scratch-canvas"></canvas>'
       + '<canvas id="scratch-overlay" class="scratch-overlay"></canvas>';
     document.body.appendChild(panel);
+
+    /* 粗細數字鍵盤：平板（App 模式）叫不出系統鍵盤，點數字框就跳出這個 */
+    var pad = document.createElement('div');
+    pad.id        = 'scratch-numpad';
+    pad.className = 'scratch-numpad';
+    pad.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
+      return '<button data-k="' + k + '" class="' + (k === 'ok' ? 'ok' : k === 'del' ? 'del' : '') + '">'
+        + (k === 'ok' ? '✓' : k === 'del' ? '⌫' : k) + '</button>';
+    }).join('');
+    document.body.appendChild(pad);
 
     var eraserCursor = document.createElement('div');
     eraserCursor.id        = 'scratch-eraser-cursor';
@@ -127,6 +137,7 @@
     valInput.addEventListener('change', function () { setSize(+valInput.value); });
     /* 打的數字不要傳到頁面（加減趣等頁面用實體鍵盤數字作答） */
     valInput.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') valInput.blur(); });
+    bindNumpad(valInput, pad);
 
     /* 兩種模式各一張畫布，切換模式時另一張的筆跡留著 */
     [document.getElementById('scratch-canvas'), document.getElementById('scratch-overlay')].forEach(function (c) {
@@ -295,6 +306,46 @@
   function clearHoldTimers() {
     if (holdTimer)    { clearTimeout(holdTimer);   holdTimer = null; }
     if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+  }
+
+  /* 點數字框 → 框下面跳出數字鍵盤。第一個數字取代原來的值，之後接在後面（最多 2 位）；
+     ✓ 或點鍵盤外面就套用並收起。實體鍵盤照樣可以直接打（inputmode="none" 只是不叫系統鍵盤） */
+  function bindNumpad(input, pad) {
+    var fresh = true;
+    function open() {
+      if (pad.classList.contains('open')) return;
+      fresh = true;
+      input.classList.add('editing');
+      pad.classList.add('open');
+      var r = input.getBoundingClientRect(), w = pad.offsetWidth, h = pad.offsetHeight;
+      var x = Math.max(4, Math.min(window.innerWidth - w - 4, r.left + r.width / 2 - w / 2));
+      var y = r.bottom + 6 + h > window.innerHeight ? r.top - h - 6 : r.bottom + 6;
+      pad.style.left = x + 'px';
+      pad.style.top  = y + 'px';
+      setTimeout(function () { try { input.select(); } catch (e) {} }, 0);   // 實體鍵盤打的也是取代
+    }
+    function close() {
+      if (!pad.classList.contains('open')) return;
+      pad.classList.remove('open');
+      input.classList.remove('editing');
+      setSize(+input.value);
+    }
+    input.addEventListener('pointerdown', open);
+    input.addEventListener('focus', open);
+    input.addEventListener('keydown', function () { fresh = false; });
+    pad.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('button');
+      e.preventDefault();
+      if (!b) return;
+      var k = b.dataset.k;
+      if (k === 'ok') { close(); return; }
+      if (k === 'del') input.value = fresh ? '' : input.value.slice(0, -1);
+      else input.value = fresh || input.value === '0' ? k : (input.value + k).slice(-2);
+      fresh = false;
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target !== input && !pad.contains(e.target)) close();
+    }, true);
   }
 
   /* 粗細三種調法：滑桿快速調、−＋按鍵微調（平板滑桿不好對準某個數）、數字框直接打 */
