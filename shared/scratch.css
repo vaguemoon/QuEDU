@@ -176,13 +176,35 @@
 .scratch-size-btn:hover  { border-color: var(--blue, #4a90d9); background: var(--blue-lt, #e8f4fd); }
 .scratch-size-btn:active { transform: scale(.92); }
 
+/* 數字框：可以直接打數字（不顯示瀏覽器內建的上下箭頭，旁邊已經有 −＋） */
 .scratch-size-val {
-  font-size: .82rem;
+  width: 46px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: white;
+  font-size: .95rem;
   font-weight: 800;
   color: var(--blue-dk, #2d6fa8);
-  min-width: 26px;
   text-align: center;
   font-family: 'Courier New', monospace;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.scratch-size-val::-webkit-inner-spin-button,
+.scratch-size-val::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.scratch-size-val:focus { outline: none; border-color: var(--blue, #4a90d9); box-shadow: 0 0 0 3px var(--blue-lt, #e8f4fd); }
+
+/* 滑桿：拖動快速調粗細，圓鈕做大一點方便手指按 */
+.scratch-size-range {
+  width: 140px;
+  height: 30px;
+  margin: 0;
+  accent-color: var(--blue, #4a90d9);
+  cursor: pointer;
+  touch-action: none;
 }
 
 /* ── 橡皮擦範圍游標：跟著游標／手指移動的圓圈，實際大小＝擦取範圍 ── */
@@ -381,10 +403,11 @@
 .scratch-panel.mode-screen .scratch-toolbar { padding: 6px 4px; gap: 6px; }
 .scratch-panel.mode-screen .scratch-size-label { display: none; }
 .scratch-panel.mode-screen .scratch-size-group { gap: 4px; padding: 0 4px; }
+.scratch-panel.mode-screen .scratch-size-range { width: 80px; }
 .scratch-panel.mode-screen .scratch-inks { gap: 4px; }
 .scratch-panel.mode-screen .scratch-ink { width: 26px; height: 26px; }
 .scratch-panel.mode-screen .scratch-mode-btn { padding: 7px 10px; }
-.scratch-panel.mode-screen .scratch-clear-btn { padding: 7px 10px; }
+.scratch-panel.mode-screen .scratch-clear-btn { padding: 7px 10px; white-space: nowrap; }
 /* 把手、收起固定在左右兩邊，中間的工具太寬時自己換行 */
 .scratch-body { display: contents; }
 .scratch-panel.mode-screen .scratch-top { flex-wrap: nowrap; }

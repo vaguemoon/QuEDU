@@ -85,8 +85,9 @@
         + '<div class="scratch-size-group">'
           + '<span class="scratch-size-label">粗細</span>'
           + '<button class="scratch-size-btn" id="scratch-size-minus" aria-label="縮小">−</button>'
-          + '<span class="scratch-size-val" id="scratch-size-val"></span>'
+          + '<input type="range" class="scratch-size-range" id="scratch-size-range" aria-label="粗細">'
           + '<button class="scratch-size-btn" id="scratch-size-plus" aria-label="放大">＋</button>'
+          + '<input type="number" inputmode="numeric" class="scratch-size-val" id="scratch-size-val" aria-label="粗細數字">'
         + '</div>'
         + '<span class="scratch-sep"></span>'
         + '<button class="scratch-pause-btn" id="scratch-pause">👆 點畫面作答</button>'
@@ -120,6 +121,12 @@
     bindDrag(document.getElementById('scratch-grip'));
     bindHoldStep(document.getElementById('scratch-size-minus'), -1);
     bindHoldStep(document.getElementById('scratch-size-plus'), 1);
+    /* 滑桿拖動直接調；數字框打完（按 Enter 或點別處）才套用，超出範圍拉回 */
+    document.getElementById('scratch-size-range').addEventListener('input', function (e) { setSize(+e.target.value); });
+    var valInput = document.getElementById('scratch-size-val');
+    valInput.addEventListener('change', function () { setSize(+valInput.value); });
+    /* 打的數字不要傳到頁面（加減趣等頁面用實體鍵盤數字作答） */
+    valInput.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') valInput.blur(); });
 
     /* 兩種模式各一張畫布，切換模式時另一張的筆跡留著 */
     [document.getElementById('scratch-canvas'), document.getElementById('scratch-overlay')].forEach(function (c) {
@@ -290,22 +297,32 @@
     if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
   }
 
-  /* 用按鍵調整目前工具的粗細（平板用滑軌不好精準控制，改用按鍵）*/
+  /* 粗細三種調法：滑桿快速調、−＋按鍵微調（平板滑桿不好對準某個數）、數字框直接打 */
   function stepSize(dir) {
     var range = tool === 'pen' ? PEN_RANGE : ERASER_RANGE;
-    var value = tool === 'pen' ? penWidth  : eraserWidth;
-    value = Math.max(range.min, Math.min(range.max, value + dir * range.step));
-    value = Math.round(value * 10) / 10;
+    setSize((tool === 'pen' ? penWidth : eraserWidth) + dir * range.step);
+  }
+
+  function setSize(value) {
+    var range = tool === 'pen' ? PEN_RANGE : ERASER_RANGE;
+    if (isNaN(value)) value = tool === 'pen' ? penWidth : eraserWidth;
+    value = Math.round(Math.max(range.min, Math.min(range.max, value)));
     if (tool === 'pen') penWidth = value; else eraserWidth = value;
     updateSizeDisplay();
   }
 
-  /* 切換工具或調整粗細後，同步數字顯示；如果橡皮擦游標正顯示中，
+  /* 切換工具或調整粗細後，同步滑桿範圍和數字；如果橡皮擦游標正顯示中，
      大小也要跟著換 */
   function updateSizeDisplay() {
     var valEl = document.getElementById('scratch-size-val');
+    var rangeEl = document.getElementById('scratch-size-range');
+    var range = tool === 'pen' ? PEN_RANGE : ERASER_RANGE;
     var value = tool === 'pen' ? penWidth : eraserWidth;
-    if (valEl) valEl.textContent = value;
+    [valEl, rangeEl].forEach(function (el) {
+      if (!el) return;
+      el.min = range.min; el.max = range.max; el.step = range.step;
+      el.value = value;
+    });
     if (tool === 'eraser') {
       var cursorEl = document.getElementById('scratch-eraser-cursor');
       if (cursorEl) { cursorEl.style.width = eraserWidth + 'px'; cursorEl.style.height = eraserWidth + 'px'; }
