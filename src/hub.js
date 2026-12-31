@@ -119,7 +119,7 @@ function renderHub() {
     bName.textContent = nm.length > 5 ? nm.slice(0, 5) + '…' : (nm || '個人');
   }
 
-  var learnSubjects = SUBJECTS.filter(function(s) { return s.type !== 'quiz'; });
+  var learnSubjects = SUBJECTS.filter(function(s) { return s.type !== 'quiz' && !s.hidden; });
   var quizSubjects  = SUBJECTS.filter(function(s) { return s.type === 'quiz'; });
 
   // 學習區分國語／英文／數學三個區塊，各自一整排（欄數與卡片寬度交給 .subjects-grid 的 CSS 控制）

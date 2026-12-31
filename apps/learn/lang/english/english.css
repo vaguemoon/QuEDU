@@ -5,6 +5,8 @@
   --correct-lt: #d5f5e3;
   --wrong:      #e74c3c;
   --wrong-lt:   #fde8e6;
+  --theater:    #b3202c;   /* 魔法 e 配音劇場的紅色布幕 */
+  --theater-lt: #fdecee;
 }
 
 /* ════════════════════════════
@@ -95,6 +97,9 @@
   transform: translateY(-2px); box-shadow: 0 5px 14px rgba(37,99,235,.12);
 }
 .en-btn-count { font-size: .72rem; font-weight: 700; color: var(--muted); }
+/* 魔法 e 配音劇場入口：劇場紅框 */
+.en-game-btn { border-color: var(--theater); color: var(--theater); }
+.en-game-btn:hover { border-color: var(--theater); background: var(--theater-lt); }
 .en-btn-sub   { font-size: .78rem; font-weight: 700; color: var(--blue-dk); }
 
 /* ════════════════════════════

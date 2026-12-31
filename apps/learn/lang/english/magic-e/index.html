@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b3202c">
+<title>魔法 e 配音劇場｜上學趣</title>
+<!--
+  魔法 e 配音劇場：國小英語自然發音遊戲，練習 i_e、o_e、u_e、e_e 長母音。
+  從英文趣進入；通過紀錄存 students/{id}/progress/magicE（store.js），訪客存這台裝置。
+  錄音只在這台裝置上處理（dsp.js），不會上傳、也不存進資料庫。
+  大型資料在 data/：clips.json（示範音，進遊戲就載入）、model.onnx.gz／ort-wasm.wasm.gz（語音辨識，第一次試音或配音才載入）。
+  授權：見 LICENSES.md。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="magic-e.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../../../../../shared/firebase-config.js"></script>
+</head>
+<body>
+<main>
+<section id="home">
+<div class="row top"><div><button id="back" class="back">← 英文趣</button><h1>魔法 e 配音劇場</h1><p>先試音，再聽音選字，最後跟著進度條替卡通配音。</p></div>
+</div>
+<div class="row" style="margin-bottom:16px"><button id="mic" class="go">先開麥克風</button><span id="micmsg" class="micmsg" aria-live="polite">上課前開一次就好，之後錄音不會再問。</span></div>
+<div class="tally"><p>已通過 <span id="total"></span> 項</p><div class="bar12" id="bar" aria-hidden="true"></div><button id="clear">清除紀錄</button></div>
+<div class="shows" id="shows"></div>
+<p class="note"><span id="note-save"></span>比對結果是練習參考，不能當作評量或鑑定依據；電腦聽錯時，老師可以按「老師說對了」。<br>每一題只分通過和不通過。試音看母音像不像長音，配音看電腦聽不聽得出這一句，允許部分字聽錯；節奏和語調只供參考。<br>單字與句子取自教育部國教署《國民小學六年級英語學生學習扶助教材》Unit 1（CC BY-NC-SA），插圖為重新繪製，示範音為電腦合成語音。語音辨識使用 icefall zipformer（Apache 2.0）與 ONNX Runtime（MIT），在這台裝置上離線執行。</p>
+</section>
+<section id="play" hidden>
+<div class="row bar"><button id="quit">回大廳</button><div class="dots" id="dots"></div><span class="who" id="who"></span></div>
+<div class="stage"><div id="view"></div>
+<div class="pad"><p id="ask"></p><div class="line" id="line"></div>
+<div class="track" id="track"><div class="tw" id="tw" aria-hidden="true"></div><canvas id="cv" role="img" aria-label="示範和錄音的聲紋"></canvas><div class="done" id="done"></div><div class="head" id="head"></div></div><div class="key" id="key"><b>上：示範</b><b class="y">下：你的聲音</b><span id="kp">白線：聲音高低</span></div>
+<div id="res" aria-live="polite"></div>
+<div class="row btns"><button id="hear">聽示範</button><button id="slow">慢慢聽</button><button id="rec" class="rec">開始錄音</button><button id="mine" hidden>聽我的</button><button id="ok" hidden>老師說對了</button><button id="next">先跳過</button></div>
+<p class="warn" id="warn" hidden></p></div></div>
+</section>
+<section id="end" hidden><h1 id="etitle"></h1><div class="stage" id="estage"><div class="screen" id="escreen"></div><div class="pad"><div class="line" id="eline"></div><button class="go" id="premiere">播放首映會</button></div></div>
+<div class="cast"><div class="row" style="justify-content:space-between"><h2 id="esum"></h2><button id="copy">複製紀錄</button></div><ul id="elist"></ul></div>
+<div class="row btns"><button id="again" class="go">再玩一次</button><button id="home2">回大廳</button></div></section>
+</main>
+
+<script>
+/* 只要 Firestore；不載入 shared.js（它會在第一次點擊時另開一個 AudioContext、解鎖語音，
+   iPad 上可能跟遊戲自己的錄音／播放搶音訊） */
+var db = null;
+try { if (!firebase.apps.length) firebase.initializeApp(QU_FIREBASE_CONFIG); db = firebase.firestore(); } catch (e) { console.warn('Firebase 無法啟動，紀錄先存在這台裝置', e); }
+/* 示範音、示範者聲紋、字幕時間（約 1.4MB）：進遊戲就開始下載，開始第一題前等它好 */
+var DATA = null;
+var ME_DATA = fetch('data/clips.json')
+  .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(d) { DATA = d; })
+  .catch(function(e) {
+    document.getElementById('micmsg').textContent = '示範音下載失敗，請確認網路後重新整理。';
+    throw e;
+  });
+</script>
+<script src="units.js"></script>
+<script src="store.js"></script>
+<script>
+document.getElementById('note-save').textContent = MEStore.isGuest()
+  ? '錄音只留在這台裝置的瀏覽器裡，不會上傳，關掉頁面就消失；訪客的通過紀錄會留在這台裝置，換人使用前請先清除。'
+  : '錄音只留在這台裝置的瀏覽器裡，不會上傳，關掉頁面就消失；通過紀錄會存到你的上學趣帳號，老師看得到。';
+</script>
+<script src="vendor/fflate.js"></script>
+<script src="vendor/ort.js"></script>
+<script src="dsp.js"></script>
+<script src="scenes.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

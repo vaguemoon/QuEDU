@@ -955,3 +955,44 @@ body.dark .db-nav-btn.active { background: var(--blue-lt); color: var(--blue-dk)
   width: 300px;
   min-width: 220px;
 }
+
+/* ══ 班級名單「🎬 魔法 e」：全班 12 關總覽（admin/magic-e.js） ══ */
+.me-empty { padding:32px 16px; text-align:center; color:var(--muted); font-weight:700; }
+.me-legend { font-size:.95rem; font-weight:700; color:var(--gray); margin-bottom:12px; line-height:2; }
+.me-legend span { display:inline-block; min-width:44px; padding:0 6px; border-radius:6px; text-align:center; }
+.me-scroll { overflow-x:auto; }
+.me-table { border-collapse:collapse; min-width:100%; font-size:1rem; }
+.me-table th, .me-table td { border-bottom:1px solid var(--border); padding:8px 6px; text-align:center; white-space:nowrap; }
+.me-table th { background:var(--gray-lt); font-weight:900; color:var(--text); }
+.me-table th.me-unit { border-left:3px solid var(--border); }
+.me-table th.me-unit small { display:block; font-size:.8rem; font-weight:700; color:var(--gray); }
+.me-table th.me-act { font-size:.85rem; color:var(--gray); }
+.me-table .me-first { border-left:3px solid var(--border); }
+.me-table td.me-name, .me-table th.me-name { text-align:left; font-weight:800; position:sticky; left:0; background:var(--white); z-index:1; }
+.me-table th.me-name { background:var(--gray-lt); }
+.me-cell { min-width:56px; font-weight:900; }
+.me-click { cursor:pointer; }
+.me-click:hover { outline:2px solid var(--blue); outline-offset:-2px; }
+.me-pass  { background:var(--green-lt); color:var(--green); }
+.me-part  { background:var(--yel-lt);   color:var(--yellow); }
+.me-tried { background:var(--red-lt);   color:var(--red); }
+.me-none  { color:var(--muted); }
+.me-bad   { color:var(--red); font-weight:900; }
+.me-err   { color:var(--red); font-size:.8rem; }
+.me-total { font-weight:900; }
+.me-note { margin-top:12px; font-size:.88rem; color:var(--gray); font-weight:600; }
+
+.me-modal { display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,.45); align-items:flex-start; justify-content:center; padding:24px; overflow-y:auto; }
+.me-modal-box { background:var(--white); border-radius:var(--radius); padding:20px 22px; width:100%; max-width:960px; box-shadow:var(--shadow-md); }
+.me-modal-head { display:flex; align-items:center; gap:12px; font-size:1.15rem; margin-bottom:12px; }
+.me-close { margin-left:auto; border:none; background:none; font-size:1.3rem; cursor:pointer; color:var(--gray); padding:4px 8px; }
+.me-best { font-weight:800; margin-bottom:10px; }
+.me-dtable { width:100%; border-collapse:collapse; font-size:1rem; }
+.me-dtable th, .me-dtable td { border-bottom:1px solid var(--border); padding:10px 8px; text-align:left; vertical-align:top; }
+.me-dtable th { background:var(--gray-lt); font-weight:900; }
+.me-dtable td span { padding:2px 8px; border-radius:6px; font-weight:800; }
+.me-n { white-space:nowrap; font-weight:800; }
+.me-teacher { margin-top:4px; font-size:.82rem; color:var(--blue-dk); font-weight:800; }
+.me-hist { margin:0; padding-left:1.2em; font-size:.92rem; line-height:1.7; }
+.me-hist small { color:var(--gray); }
+.me-hist span { padding:0 !important; background:none !important; }

@@ -111,11 +111,16 @@ function _renderGradePage() {
   var inner = document.querySelector('#page-grade .en-page-inner');
   if (!inner) return;
 
+  /* 魔法 e 配音劇場（magic-e/，獨立頁面）：不靠老師上傳的內容，一律排在年級後面 */
+  var game = '<button class="en-select-btn en-game-btn" onclick="location.href=\'magic-e/index.html\'">🎬 魔法 e 配音劇場' +
+    '<span class="en-btn-count">長母音 i_e・o_e・u_e・e_e 配音</span></button>';
+
   var grades = Object.keys(_allData).sort();
   if (!grades.length) {
     inner.innerHTML =
       '<div class="en-empty"><div class="en-empty-icon">🌐</div>' +
-      '<div class="en-empty-text">目前尚無內容<br>請等老師上傳</div></div>';
+      '<div class="en-empty-text">目前尚無內容<br>請等老師上傳</div></div>' +
+      '<div class="en-btn-grid">' + game + '</div>';
     showPage('grade');
     return;
   }
@@ -133,7 +138,7 @@ function _renderGradePage() {
       '<span class="en-btn-count">' + secCount + ' 項目・' + imgCount + ' 張圖</span>' +
       '</button>';
   });
-  html += '</div>';
+  html += game + '</div>';
   inner.innerHTML = html;
   showPage('grade');
 }

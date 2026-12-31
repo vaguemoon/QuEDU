@@ -20,6 +20,7 @@
  *   summarize   function(進度文件資料) → { sub, score } | null，把各 App 自己的格式摘要成一句話
  *   activityApp 沒有進度文件、改數 activities 筆數的 App（測驗類），值是 activities.app
  *   activityLabel  activities 筆數的說法，{n} 會換成次數
+ *   hidden      true = Hub 不出卡片（從別的 App 裡面進去），但近期記錄、後台學習總覽照樣列出
  */
 'use strict';
 
@@ -216,6 +217,18 @@ var QU_APPS = [
         if (v && typeof v.correct === 'number') total += v.correct;
       });
       return total ? { sub: '累計答對 ' + total + ' 題', score: total + ' 題' } : null;
+    }
+  },
+  {
+    /* 英文趣裡的遊戲（apps/learn/lang/english/magic-e/），進度文件格式見 docs/資料結構.md */
+    id: 'magic-e', file: 'apps/learn/lang/english/magic-e/index.html',
+    icon: '🎬', name: '魔法 e 配音劇場', desc: '長母音 i_e・o_e・u_e・e_e 配音',
+    type: 'learn', category: 'english', hidden: true,
+    theme: 'theme-teal', badge: '配音劇場', badgeClass: 'green',
+    progress: 'magicE',
+    summarize: function(d) {
+      var n = d.passed || 0;
+      return d.units ? { sub: '通過 ' + n + ' / 12 關', score: n + ' / 12' } : null;
     }
   },
   {

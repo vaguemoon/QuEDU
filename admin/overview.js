@@ -73,12 +73,16 @@ function switchRosterTab(appId, btn) {
   var progressView = document.getElementById('roster-progress-view');
   var tasksView    = document.getElementById('roster-tasks-view');
   var quizView     = document.getElementById('roster-quiz-view');
+  var magicEView   = document.getElementById('roster-magice-view');
   if (progressView) progressView.style.display = appId === 'students' ? '' : 'none';
   if (tasksView)    tasksView.style.display    = appId === 'tasks'    ? '' : 'none';
   if (quizView)     quizView.style.display     = appId === 'quiz'     ? '' : 'none';
+  if (magicEView)   magicEView.style.display   = appId === 'magice'   ? '' : 'none';
 
   if (appId === 'tasks') {
     loadClassTasks();
+  } else if (appId === 'magice') {
+    if (typeof loadMagicEOverview === 'function') loadMagicEOverview();
   } else if (appId === 'quiz') {
     if (typeof loadRosterQuizManagement === 'function') loadRosterQuizManagement();
   } else {
