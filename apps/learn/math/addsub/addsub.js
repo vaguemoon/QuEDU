@@ -148,15 +148,20 @@ function genShop(level, opId) {
   var cross = level === 'w20c' || level === 'd2c' ? true : level === 'w20n' || level === 'd2n' ? false : null;
   var max = SHOP_MAX[level], pool = SHOP_ITEMS[level === 'd3' ? 'l' : level.charAt(0) === 'd' ? 'm' : 's'];
   for (var t = 0; t < 500; t++) {
-    var p = genPair(level, '+'), total = p[0] + p[1], paid = total;
-    if (kind === 'add' ? total > max : total >= max) continue;
-    if (kind === 'sub') {
-      var cands = [];
-      for (var v = total + 1; v <= max; v++) if (cross === null || hasCross(v, '-', total) === cross) cands.push(v);
-      if (!cands.length) continue;
-      /* 客人多半付整數（5 元、50 元的倍數），偶爾付零零碎碎的 */
-      var nice = cands.filter(function(v) { return v % (level === 'd3' ? 50 : 5) === 0; });
-      paid = nice.length && Math.random() < 0.75 ? pick(nice) : pick(cands);
+    var p, total, paid;
+    if (kind === 'add') {
+      p = genPair(level, '+'); total = paid = p[0] + p[1];
+      if (total > max) continue;
+    } else {
+      /* 找零跟練習題同一種算式（20 以內退位 15 − 8，不會變成 20 − 12）：
+         客人付被減數，減數拆成兩樣東西的價錢 */
+      var s = genPair(level, '-');
+      paid = s[0]; total = s[1];
+      if (total < 2 || paid > max) continue;
+      if (cross !== null && hasCross(paid, '-', total) !== cross) continue;
+      var p0 = ri(Math.max(1, Math.ceil(total * 0.2)), Math.floor(total * 0.8) || 1);
+      if (p0 < 1 || p0 >= total) p0 = ri(1, total - 1);
+      p = [p0, total - p0];
     }
     var i0 = ri(0, pool.length - 1), i1 = (i0 + ri(1, pool.length - 1)) % pool.length, names = [pool[i0], pool[i1]];
     return { fmt: 'shop', kind: kind, items: [{ icon: names[0][0], name: names[0][1], shape: names[0][2], price: p[0] }, { icon: names[1][0], name: names[1][1], shape: names[1][2], price: p[1] }],
