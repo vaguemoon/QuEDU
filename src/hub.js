@@ -520,13 +520,22 @@ function renderHubTasks() {
       cls.tasks.map(function(t) {
         var done = !!_hubCompletedTasks[t.id];
         var eid = t.id.replace(/['"]/g, '');
-        return '<div class="hub-task-row' + (done ? ' hub-task-done' : '') +
-          '" onclick="toggleHubTask(\'' + eid + '\')">' +
-          '<div class="hub-task-check">' + (done ? '✅' : '⬜') + '</div>' +
-          '<div class="hub-task-text">' + escHtml(t.text) + '</div>' +
+        /* 只有方格會打勾；文字可以反白複製，裡面的網址可以點開（另開分頁） */
+        return '<div class="hub-task-row' + (done ? ' hub-task-done' : '') + '">' +
+          '<button class="hub-task-check" onclick="toggleHubTask(\'' + eid + '\')" aria-label="完成">' + (done ? '✅' : '⬜') + '</button>' +
+          '<div class="hub-task-text">' + linkifyText(t.text) + '</div>' +
           '</div>';
       }).join('') +
       '</div>';
+  }).join('');
+}
+
+/* 公告文字：網址變成連結，其他照樣跳脫 */
+function linkifyText(text) {
+  return String(text || '').split(/(https?:\/\/[^\s<>"']+)/).map(function(part, i) {
+    if (i % 2 === 0) return escHtml(part);
+    var url = part.replace(/[)\]}.,;:!?，。、；：！？）」』]+$/, ''), tail = part.slice(url.length);
+    return '<a href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(url) + '</a>' + escHtml(tail);
   }).join('');
 }
 
